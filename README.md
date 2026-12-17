@@ -1,0 +1,47 @@
+# Mixbox Studio
+
+A desktop music app that combines four tools in one window:
+
+| View | What it does |
+|---|---|
+| **Session** | Clip launcher grid (5 tracks × 4 scenes) with quantized launching, scene launch, and a mixer: volume, pan, filter, reverb/delay sends, mute/solo, meters. |
+| **Pattern** | Step sequencer for the drum rack (8 synthesized drums) and a piano roll for the bass/keys/lead synths. 1- or 2-bar clips, transpose, randomize. |
+| **Editor** | Waveform audio editor: select, cut/copy/paste/delete/trim, undo/redo, fades, normalize, amplify, reverse, echo, speed change, tone/noise generator, zoom. Exports WAV and MP3. Can send audio to a session clip. |
+| **Player** | Media player for audio and video: playlist, shuffle/repeat, A–B loop, speed, 10-band EQ with presets, subtitles (.srt/.vtt), fullscreen, spectrum visualizer. |
+
+The **record** button in the top bar captures the master output and opens it in the Editor.
+
+## Run from source
+
+```bash
+npm install
+npm start
+```
+
+## Build installers
+
+| Platform | Command | Output (in `dist/`) |
+|---|---|---|
+| Windows | `npm run dist:win` | `Mixbox Studio-<ver>-win-x64.exe` (installer) + portable `.exe` |
+| macOS | `npm run dist:mac` | `.dmg` for Intel (x64) and Apple Silicon (arm64) |
+| Linux | `npm run dist:linux` | `.AppImage` and `.deb` |
+
+A `.dmg` can only be built on a Mac, and Windows builds are most reliable on Windows. The easy way to get every format is the GitHub Actions workflow:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+That builds on Windows, macOS and Linux runners and attaches every installer to a GitHub Release.
+
+### Code signing
+
+The builds are unsigned. Windows SmartScreen will warn ("More info → Run anyway"), and macOS Gatekeeper will block the first launch (right-click the app → Open, or run `xattr -cr "/Applications/Mixbox Studio.app"`). To sign, add an Apple Developer ID certificate / Windows code-signing certificate as `CSC_LINK` + `CSC_KEY_PASSWORD` secrets (and `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` for notarization), then remove `CSC_IDENTITY_AUTO_DISCOVERY: false` from the workflow.
+
+## Keyboard
+
+- **Space**: play/stop (session), play selection (editor), play/pause (player)
+- **Ctrl/Cmd + Z / Y / X / C / V / A**, **Delete**: editing in the Editor
+- **← / →**: seek ±5 s, **↑ / ↓**: volume, **F**: fullscreen in the Player
+- **Ctrl/Cmd + 1–4**: switch views, **Ctrl/Cmd + O**: open media, **Ctrl/Cmd + S**: save project

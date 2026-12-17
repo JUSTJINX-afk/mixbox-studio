@@ -1,0 +1,133 @@
+{
+  "name": "mixbox-studio",
+  "productName": "Mixbox Studio",
+  "version": "0.1.0",
+  "description": "Clip launcher, step sequencer, audio editor and media player in one app.",
+  "homepage": "https://example.com/mixbox-studio",
+  "main": "main.js",
+  "author": "Mixbox Studio",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "dependencies": {
+    "lamejs": "1.2.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mixbox.studio",
+    "productName": "Mixbox Studio",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "node_modules/lamejs/lame.min.js",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "wav",
+        "name": "WAV audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mp3",
+        "name": "MP3 audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "ogg",
+        "name": "OGG audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "flac",
+        "name": "FLAC audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "m4a",
+        "name": "M4A audio",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mp4",
+        "name": "MP4 video",
+        "role": "Viewer"
+      },
+      {
+        "ext": "webm",
+        "name": "WEBM video",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mkv",
+        "name": "MKV video",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mov",
+        "name": "MOV video",
+        "role": "Viewer"
+      },
+      {
+        "ext": "mixbox",
+        "name": "Mixbox project",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "maintainer": "Mixbox Studio <noreply@example.com>"
+    }
+  }
+}

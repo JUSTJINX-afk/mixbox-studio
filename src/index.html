@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data:; img-src 'self' blob: data:; connect-src 'self' blob: data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixbox Studio</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#ff5a4e"/><path d="M8 20v-8M12 23V9M16 18v-4M20 22V10M24 19v-6" stroke="#15161b" stroke-width="2.4" stroke-linecap="round"/></svg>Mixbox</div>
+  <nav id="tabs">
+    <button data-v="session" class="on">Session</button>
+    <button data-v="pattern">Pattern</button>
+    <button data-v="editor">Editor</button>
+    <button data-v="player">Player</button>
+  </nav>
+  <div class="transport">
+    <button id="play" class="tbtn" title="Play / stop (Space)"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
+    <button id="rec" class="tbtn" title="Record master output into the Editor"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
+    <div id="pos" class="lcd">1.1.1</div>
+    <label class="num">BPM <input id="bpm" type="number" min="40" max="240" value="120"></label>
+    <label class="num">Swing <input id="swing" type="range" min="0" max="0.6" step="0.01" value="0"></label>
+    <label class="num">Master <input id="mvol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    <div class="mmeter"><i id="mm"></i></div>
+  </div>
+</header>
+
+<main>
+  <section id="v-session" class="view on">
+    <div class="bar">
+      <strong>Session</strong>
+      <span class="hint">Click a clip to launch it on the next bar. Double-click to edit it. Empty slots get a new clip.</span>
+      <span class="grow"></span>
+      <button id="stopall" class="btn">Stop all clips</button>
+    </div>
+    <div class="scroll"><div id="grid"></div></div>
+    <div class="bar"><strong>Mixer</strong><span class="hint" id="selinfo"></span><span class="grow"></span>
+      <button class="btn" id="cdup">Duplicate clip</button><button class="btn" id="cdel">Delete clip</button></div>
+    <div class="scroll"><div id="mixer"></div></div>
+  </section>
+
+  <section id="v-pattern" class="view">
+    <div class="bar wrap">
+      <div id="ptracks" class="seg"></div>
+      <div id="pscenes" class="seg"></div>
+      <input id="pname" class="txt" placeholder="Clip name">
+      <span class="grow"></span>
+      <label class="num">Length <select id="plen"><option value="16">1 bar</option><option value="32">2 bars</option></select></label>
+      <label class="num" id="pnl">New note <select id="pnote"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">1 bar</option></select></label>
+      <label class="num" id="pwl">Sound <select id="pwave"><option>sawtooth</option><option>square</option><option>triangle</option><option>sine</option></select></label>
+      <button class="btn" id="pdn" title="Transpose down">−1</button><button class="btn" id="pup" title="Transpose up">+1</button>
+      <button class="btn" id="prand">Randomize</button>
+      <button class="btn" id="pclear">Clear</button>
+      <button class="btn acc" id="plaunch">Launch</button>
+    </div>
+    <div id="proll" class="scroll"></div>
+  </section>
+
+  <section id="v-editor" class="view">
+    <div class="bar wrap">
+      <label class="btn file">Open…<input id="eopen" type="file" accept="audio/*,video/*" hidden></label>
+      <span class="sep"></span>
+      <button class="btn" id="eplay" title="Play / stop (Space)">Play</button>
+      <button class="btn" id="eloop" aria-pressed="false" title="Loop the selection">Loop</button>
+      <span class="sep"></span>
+      <button class="btn" id="eundo" title="Ctrl+Z">Undo</button><button class="btn" id="eredo" title="Ctrl+Y">Redo</button>
+      <button class="btn" id="ecut">Cut</button><button class="btn" id="ecopy">Copy</button><button class="btn" id="epaste">Paste</button>
+      <button class="btn" id="edel">Delete</button><button class="btn" id="etrim">Trim</button><button class="btn" id="esil">Silence</button>
+      <span class="sep"></span>
+      <button class="btn" id="ezin">Zoom +</button><button class="btn" id="ezout">Zoom −</button><button class="btn" id="ezfit">Fit</button><button class="btn" id="ezsel">Zoom to selection</button>
+    </div>
+    <div class="bar wrap">
+      <strong>Effects</strong>
+      <button class="btn" data-fx="fadein">Fade in</button><button class="btn" data-fx="fadeout">Fade out</button>
+      <button class="btn" data-fx="normalize">Normalize</button>
+      <label class="num">Gain <input id="edb" type="number" value="3" step="1" class="short"> dB</label><button class="btn" data-fx="amp">Amplify</button>
+      <button class="btn" data-fx="reverse">Reverse</button>
+      <button class="btn" data-fx="echo">Echo</button>
+      <label class="num">Speed × <input id="espd" type="number" value="1.25" step="0.05" min="0.25" max="4" class="short"></label><button class="btn" data-fx="speed">Change speed</button>
+      <span class="sep"></span>
+      <strong>Generate</strong>
+      <select id="gwave"><option value="sine">Sine tone</option><option value="square">Square tone</option><option value="sawtooth">Saw tone</option><option value="noise">White noise</option><option value="silence">Silence</option></select>
+      <label class="num">Hz <input id="ghz" type="number" value="440" class="short"></label>
+      <label class="num">Sec <input id="gsec" type="number" value="1" step="0.5" class="short"></label>
+      <button class="btn" id="ggen">Insert</button>
+    </div>
+    <div id="ewrap"><canvas id="wave"></canvas></div>
+    <input id="escroll" type="range" min="0" max="0" value="0" aria-label="Scroll waveform">
+    <div class="bar wrap">
+      <span id="einfo" class="hint"></span><span class="grow"></span>
+      <button class="btn" id="esend">Send to session</button>
+      <button class="btn" id="ewav">Export WAV</button>
+      <button class="btn acc" id="emp3">Export MP3</button>
+    </div>
+  </section>
+
+  <section id="v-player" class="view">
+    <div id="pgrid">
+      <div>
+        <div id="stage"><video id="vid" playsinline></video><canvas id="viz"></canvas><div id="pnow"></div></div>
+        <input id="pseek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+        <div class="bar wrap ctl">
+          <button class="btn" id="pprev">Prev</button>
+          <button class="btn acc" id="ppp">Play</button>
+          <button class="btn" id="pstop">Stop</button>
+          <button class="btn" id="pnext">Next</button>
+          <span id="ptime" class="lcd">0:00 / 0:00</span>
+          <span class="grow"></span>
+          <label class="num">Speed <select id="prate"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option><option>4</option></select></label>
+          <label class="num">Repeat <select id="ploop"><option value="off">Off</option><option value="one">One</option><option value="all" selected>All</option></select></label>
+          <button class="btn" id="pshuf" aria-pressed="false">Shuffle</button>
+          <button class="btn" id="pab">A–B</button>
+          <label class="num">Vol <input id="pvol" type="range" min="0" max="1" step="0.01" value="0.9"></label>
+          <button class="btn" id="pfull">Fullscreen</button>
+        </div>
+      </div>
+      <aside>
+        <div class="bar wrap">
+          <strong>Playlist</strong><span class="grow"></span>
+          <label class="btn file">Add files…<input id="padd" type="file" multiple accept="audio/*,video/*,.srt,.vtt,.mkv" hidden></label>
+          <button class="btn" id="ptoed">Open in Editor</button>
+        </div>
+        <ol id="plist"></ol>
+        <div class="bar wrap"><strong>Equalizer</strong><span class="grow"></span>
+          <select id="peqp"><option>Flat</option><option>Bass boost</option><option>Rock</option><option>Pop</option><option>Vocal</option><option>Treble</option></select></div>
+        <div id="peq"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<div id="drop">Drop audio or video files</div>
+<script src="../node_modules/lamejs/lame.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
