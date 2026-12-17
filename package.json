@@ -107,7 +107,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "${productName}-${version}-win-${arch}-Setup.${ext}"
     },
     "mac": {
       "target": [
@@ -128,6 +129,9 @@
       ],
       "category": "AudioVideo",
       "maintainer": "Mixbox Studio <noreply@example.com>"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-win-${arch}-Portable.${ext}"
     }
   }
 }
