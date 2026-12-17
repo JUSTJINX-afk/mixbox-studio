@@ -3,7 +3,7 @@
   "productName": "Mixbox Studio",
   "version": "0.1.0",
   "description": "Clip launcher, step sequencer, audio editor and media player in one app.",
-  "homepage": "https://example.com/mixbox-studio",
+  "homepage": "https://github.com/JUSTJINX-afk/mixbox-studio",
   "main": "main.js",
   "author": "Mixbox Studio",
   "license": "MIT",
