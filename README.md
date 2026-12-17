@@ -1,6 +1,20 @@
 # Mixbox Studio
 
-A desktop music app that combines four tools in one window:
+[![Latest release](https://img.shields.io/github/v/release/JUSTJINX-afk/mixbox-studio?include_prereleases&label=download&color=ff5a4e)](https://github.com/JUSTJINX-afk/mixbox-studio/releases)
+[![Downloads](https://img.shields.io/github/downloads/JUSTJINX-afk/mixbox-studio/total?color=45b8ff)](https://github.com/JUSTJINX-afk/mixbox-studio/releases)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-b28cff)
+
+**Make beats. Edit audio. Play anything.** A free desktop music app that combines four tools in one window.
+
+### [⬇ Download for Windows, macOS and Linux](https://justjinx-afk.github.io/mixbox-studio/#download)
+
+![Mixbox Studio session view](docs/img/session.jpg)
+
+| Pattern | Editor | Player |
+|---|---|---|
+| ![Step sequencer](docs/img/pattern.jpg) | ![Waveform editor](docs/img/editor.jpg) | ![Media player](docs/img/player.jpg) |
+
+## Features
 
 | View | What it does |
 |---|---|
