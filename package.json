@@ -1,18 +1,20 @@
 {
   "name": "mixbox-studio",
   "productName": "Mixbox Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Clip launcher, step sequencer, audio editor and media player in one app.",
   "homepage": "https://github.com/JUSTJINX-afk/mixbox-studio",
   "main": "main.js",
   "author": "Mixbox Studio",
   "license": "MIT",
   "scripts": {
+    "samples": "node tools/make-digital-node.js",
+    "prestart": "node tools/make-digital-node.js --if-missing",
     "start": "electron .",
-    "dist": "electron-builder",
-    "dist:linux": "electron-builder --linux",
-    "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac"
+    "dist": "npm run samples && electron-builder",
+    "dist:linux": "npm run samples && electron-builder --linux",
+    "dist:win": "npm run samples && electron-builder --win",
+    "dist:mac": "npm run samples && electron-builder --mac"
   },
   "dependencies": {
     "lamejs": "1.2.1"
@@ -132,6 +134,15 @@
     },
     "portable": {
       "artifactName": "${productName}-${version}-win-${arch}-Portable.${ext}"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "samples/Digital Node",
+        "to": "Digital Node",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

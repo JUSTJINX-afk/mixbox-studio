@@ -8,7 +8,11 @@ on:
       tag:
         description: Release tag to create (e.g. v0.1.0)
         required: true
-        default: v0.1.0
+        default: v0.2.0
+      prerelease:
+        description: Mark as pre-release
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -33,6 +37,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Generate Digital Node sample pack
+        run: npm run samples
+      - name: Zip sample pack
+        if: runner.os == 'Linux'
+        run: mkdir -p dist && cd samples && zip -qr "../dist/Digital-Node-Sample-Pack.zip" "Digital Node"
       - name: Build
         run: npx electron-builder ${{ matrix.target }} --publish never
         env:
@@ -45,6 +54,7 @@ jobs:
             dist/*.dmg
             dist/*.AppImage
             dist/*.deb
+            dist/*.zip
           if-no-files-found: error
 
   release:
@@ -62,6 +72,7 @@ jobs:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: Mixbox Studio ${{ github.event.inputs.tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
           generate_release_notes: true
           body: |
             ## Download
@@ -74,6 +85,10 @@ jobs:
             | **Mac** with Intel chip | `…-mac-x64.dmg` |
             | **Linux** (any distro) | `…-linux-x86_64.AppImage` |
             | **Linux** (Ubuntu / Debian / Mint) | `…-linux-amd64.deb` |
+
+            | **Digital Node** witch house sample pack (WAV, any DAW) | `Digital-Node-Sample-Pack.zip` |
+
+            The sample pack is also built into the app: open the **Samples** tab.
 
             Or use the website, which picks the right file for you: https://justjinx-afk.github.io/mixbox-studio/
 

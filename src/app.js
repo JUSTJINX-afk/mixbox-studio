@@ -39,8 +39,9 @@ function noise(t, dur) { const s = ac.createBufferSource(); s.buffer = NOISE; s.
 function filt(type, f, q = 1) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
 function osc(type, f, t, dur) { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + dur); return o; }
 
-function drum(i, t, out, v = 1) {
+function drum(i, t, out, v = 1, kit) {
   const g = ac.createGain(); g.connect(out);
+  if (kit && kit[i]) { const s = ac.createBufferSource(); s.buffer = kit[i]; g.gain.value = v; s.connect(g); s.start(t); return; }
   if (i === 0) { const o = osc('sine', 160, t, 0.5); o.frequency.exponentialRampToValueAtTime(42, t + 0.13); env(g, t, 0.003, v, 0.42); o.connect(g); }
   else if (i === 1) { const n = noise(t, 0.25), h = filt('highpass', 1400); env(g, t, 0.002, 0.7 * v, 0.18); n.connect(h).connect(g);
     const g2 = ac.createGain(); g2.connect(out); const o = osc('triangle', 185, t, 0.15); env(g2, t, 0.002, 0.5 * v, 0.09); o.connect(g2); }
@@ -165,7 +166,7 @@ function sched(st, t) {
     const r = RT[i]; if (r.cur < 0) return;
     const c = tr.clips[r.cur]; if (!c) { r.cur = -1; return; }
     const len = clipLen(c), ls = (st - r.start) % len, out = r.n.inp;
-    if (c.kind === 'drums') c.steps.forEach((row, l) => row[ls] && drum(l, tt, out));
+    if (c.kind === 'drums') c.steps.forEach((row, l) => row[ls] && drum(l, tt, out, 1, KB[i]));
     else if (c.kind === 'notes') c.notes.forEach(n => n.s === ls && synth(tr, n.p, tt, n.l * stepDur(), out));
     else if (c.kind === 'audio' && ls === 0) {
       stopSrc(r, t); const b = BUFS[c.buf];
@@ -292,6 +293,7 @@ function renderPattern() {
   const notes = c && c.kind === 'notes';
   $('#pnl').style.display = $('#pwl').style.display = $('#pdn').style.display = $('#pup').style.display = notes ? '' : 'none';
   $('#prand').style.display = c && c.kind === 'drums' ? '' : 'none';
+  $('#pkitl').style.display = tr.type === 'drums' && window.native?.samples ? '' : 'none'; $('#pkit').value = tr.kit || '';
   $('#plen').parentElement.style.display = c && c.kind !== 'audio' ? '' : 'none';
   $('#pname').value = c ? c.name : ''; $('#pname').disabled = !c;
   $('#pwave').value = tr.wave;
@@ -303,7 +305,8 @@ function renderPattern() {
   box.style.setProperty('--n', c.len);
   const cells = (extra) => Array.from({ length: c.len }, (_, s) => `<button class="st${s % 4 === 0 ? ' b4' : ''}${extra(s)}" data-s="${s}" style="grid-column:${s + 2}" tabindex="-1"></button>`).join('');
   if (c.kind === 'drums') {
-    box.innerHTML = LANES.map((n, l) => `<div class="row" data-l="${l}"><button class="lab" data-hear="${l}">${n}</button>${cells(s => c.steps[l][s] ? ' on' : '')}</div>`).join('');
+    const names = tr.kit && KITS[tr.kit] ? KITS[tr.kit].names : LANES;
+    box.innerHTML = names.map((n, l) => `<div class="row" data-l="${l}"><button class="lab" data-hear="${l}" title="Click to hear">${n}</button>${cells(s => c.steps[l][s] ? ' on' : '')}</div>`).join('');
   } else {
     const [lo, hi] = RANGES[tr.type];
     let h = '';
@@ -323,12 +326,12 @@ $('#v-pattern').addEventListener('click', e => {
   if (x.dataset.ps) { S.sel.s = +x.dataset.ps; return renderPattern(); }
   if (x.id === 'pnew') { newClip(S.sel.t, S.sel.s); persist(); return renderPattern(); }
   if (x.id === 'pedit') { const b = BUFS[c.buf]; if (b) loadEditor(clone(b), c.name); return show('editor'); }
-  if (x.dataset.hear) { ac.resume(); return drum(+x.dataset.hear, ac.currentTime + 0.01, RT[S.sel.t].n.inp); }
+  if (x.dataset.hear) { ac.resume(); return drum(+x.dataset.hear, ac.currentTime + 0.01, RT[S.sel.t].n.inp, 1, KB[S.sel.t]); }
   if (x.dataset.hearp) { ac.resume(); return synth(tr, +x.dataset.hearp, ac.currentTime + 0.01, 0.3, RT[S.sel.t].n.inp); }
   if (!c) return;
   if (x.classList.contains('st')) {
     const s = +x.dataset.s;
-    if (c.kind === 'drums') { const l = +x.closest('.row').dataset.l; c.steps[l][s] = !c.steps[l][s]; x.classList.toggle('on'); if (c.steps[l][s]) drum(l, ac.currentTime + 0.01, RT[S.sel.t].n.inp); persist(); return; }
+    if (c.kind === 'drums') { const l = +x.closest('.row').dataset.l; c.steps[l][s] = !c.steps[l][s]; x.classList.toggle('on'); if (c.steps[l][s]) drum(l, ac.currentTime + 0.01, RT[S.sel.t].n.inp, 1, KB[S.sel.t]); persist(); return; }
     const p = +x.closest('.row').dataset.p, l = +$('#pnote').value;
     c.notes.push(N(s, p, Math.min(l, c.len - s))); synth(tr, p, ac.currentTime + 0.01, 0.25, RT[S.sel.t].n.inp);
     persist(); return renderPattern();
@@ -336,6 +339,7 @@ $('#v-pattern').addEventListener('click', e => {
   if (x.classList.contains('note')) { const p = +x.closest('.row').dataset.p, s = +x.dataset.ns; c.notes = c.notes.filter(n => !(n.p === p && n.s === s)); persist(); return renderPattern(); }
 });
 $('#pname').oninput = e => { const c = curClip(); if (c) { c.name = e.target.value; persist(); } };
+$('#pkit').onchange = async e => { const t = S.sel.t; S.tracks[t].kit = e.target.value || null; persist(); await loadKit(t); renderPattern(); if (S.tracks[t].kit) toast('Drum kit: ' + S.tracks[t].kit); };
 $('#pwave').onchange = e => { S.tracks[S.sel.t].wave = e.target.value; persist(); };
 $('#plen').onchange = e => {
   const c = curClip(), n = +e.target.value; if (!c || c.kind === 'audio') return;
@@ -536,16 +540,90 @@ async function decodeFile(name, ab) {
   try { return await ac.decodeAudioData(ab); } catch { toast('Could not decode audio in ' + name); return null; }
 }
 $('#eopen').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const b = await decodeFile(f.name, await f.arrayBuffer()); if (b) loadEditor(b, f.name); };
-$('#esend').onclick = () => {
-  if (!has()) return;
-  const part = E.sel ? slice(E.buf, ...E.sel) : clone(E.buf);
-  let t = S.tracks[S.sel.t].type === 'audio' ? S.sel.t : S.tracks.findIndex(x => x.type === 'audio');
-  const tr = S.tracks[t]; let s = S.tracks[S.sel.t].type === 'audio' && !tr.clips[S.sel.s] ? S.sel.s : tr.clips.findIndex(x => !x);
-  if (s < 0) return toast('The audio track has no empty slot — delete a clip first');
-  const id = 'b' + Date.now(); BUFS[id] = part;
-  tr.clips[s] = { kind: 'audio', name: E.name.replace(/\.[^.]+$/, '') || 'Audio', buf: id, bars: Math.max(1, Math.round(part.duration / (stepDur() * 16))) };
-  S.sel = { t, s }; persist(); renderGrid(); toast(`Sent to ${tr.name}, scene ${'ABCD'[s]}`);
+// Put audio into the selected audio slot (or the audio track's first empty one). Returns false if full.
+function addAudioClip(buf, name, id) {
+  const t = S.tracks[S.sel.t].type === 'audio' ? S.sel.t : S.tracks.findIndex(x => x.type === 'audio');
+  const tr = S.tracks[t], s = S.tracks[S.sel.t].type === 'audio' && !tr.clips[S.sel.s] ? S.sel.s : tr.clips.findIndex(x => !x);
+  if (s < 0) { toast('The audio track has no empty slot — delete a clip first'); return false; }
+  id = id || 'b' + Date.now(); BUFS[id] = buf;
+  tr.clips[s] = { kind: 'audio', name, buf: id, bars: Math.max(1, Math.round(buf.duration / (stepDur() * 16))) };
+  S.sel = { t, s }; persist(); renderGrid(); toast(`Added to ${tr.name}, scene ${'ABCD'[s]}`); return true;
+}
+$('#esend').onclick = () => { if (has()) addAudioClip(E.sel ? slice(E.buf, ...E.sel) : clone(E.buf), E.name.replace(/\.[^.]+$/, '') || 'Audio'); };
+
+/* ---------------- Digital Node sample pack ---------------- */
+const NS = window.native?.samples;
+const KITS = { 'Digital Node': {
+  files: ['Drums/DN_Kick_Grave.wav', 'Drums/DN_Snare_Cathedral.wav', 'Drums/DN_Clap_Veil.wav', 'Drums/DN_Hat_Closed_Static.wav', 'Drums/DN_Hat_Open_Mist.wav', 'Drums/DN_Perc_Bone.wav', 'Drums/DN_Rim_Glass.wav', 'Drums/DN_Perc_Chain.wav'],
+  names: ['Grave kick', 'Cathedral snare', 'Veil clap', 'Static hat', 'Mist open hat', 'Bone perc', 'Glass rim', 'Chain perc'] } };
+const KB = {};             // track index -> [AudioBuffer per lane] for sample kits
+const SP = { items: [], cat: 'All', q: '', cache: {}, src: null, rel: null };
+const pretty = n => n.replace(/^DN_/, '').replace(/_(\d+)bpm$/, '').replace(/_/g, ' ');
+const bpmOf = n => +((n.match(/_(\d+)bpm$/) || [])[1] || 0);
+async function sampleBuf(rel) {
+  if (SP.cache[rel]) return SP.cache[rel];
+  const u8 = await NS.read(rel);
+  return SP.cache[rel] = await ac.decodeAudioData(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength));
+}
+async function loadKit(t) {
+  const k = KITS[S.tracks[t].kit];
+  if (!k || !NS) { delete KB[t]; return; }
+  try { KB[t] = await Promise.all(k.files.map(sampleBuf)); } catch { delete KB[t]; toast('Could not load the ' + S.tracks[t].kit + ' kit'); }
+}
+// Clips made from the pack remember the file ("dn:" ids) and reload it on start.
+async function loadPackClips() {
+  if (!NS) return; let n = 0;
+  for (const tr of S.tracks) for (const c of tr.clips) if (c && c.kind === 'audio' && /^dn:/.test(c.buf) && !BUFS[c.buf]) {
+    try { BUFS[c.buf] = await sampleBuf(c.buf.slice(3)); n++; } catch { }
+  }
+  if (n) renderGrid();
+}
+function stopPreview() { if (SP.src) { try { SP.src.stop(); } catch { } SP.src = null; } SP.rel = null; markPreview(); }
+function markPreview() {
+  $$('#slist .srow').forEach(r => { const on = r.dataset.rel === SP.rel; r.classList.toggle('on', on); r.querySelector('.sp path').setAttribute('d', on ? 'M7 7h10v10H7z' : 'M8 5v14l11-7z'); });
+}
+async function preview(rel) {
+  if (SP.rel === rel) return stopPreview();
+  stopPreview(); ac.resume();
+  const b = await sampleBuf(rel), s = ac.createBufferSource(); s.buffer = b; s.connect(master); s.start();
+  SP.src = s; SP.rel = rel; markPreview(); s.onended = () => { if (SP.src === s) stopPreview(); };
+}
+function renderSamples() {
+  if (!NS) { $('#slist').innerHTML = '<div class="empty">The Digital Node sample pack comes with the desktop app.</div>'; return; }
+  const cats = ['All', ...new Set(SP.items.map(i => i.folder))];
+  $('#scats').innerHTML = cats.map(c => `<button class="${c === SP.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}${c === 'All' ? '' : ` <small>${SP.items.filter(i => i.folder === c).length}</small>`}</button>`).join('');
+  const q = SP.q.toLowerCase(), list = SP.items.filter(i => (SP.cat === 'All' || i.folder === SP.cat) && (!q || (i.folder + ' ' + i.name).toLowerCase().includes(q)));
+  $('#slist').innerHTML = list.length ? list.map(i => `<div class="srow" data-rel="${esc(i.rel)}">
+    <button class="sp" data-act="play" title="Preview" aria-label="Preview ${esc(pretty(i.name))}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <span class="sn" title="${esc(i.name)}.wav">${esc(pretty(i.name))}</span>
+    <span class="tag">${esc(i.folder)}</span>${bpmOf(i.name) ? `<span class="tag t2">${bpmOf(i.name)} BPM</span>` : ''}
+    <span class="dur">${i.sec ? i.sec.toFixed(1) + ' s' : ''}</span>
+    <button class="btn" data-act="edit">Edit</button><button class="btn" data-act="session">Add to session</button></div>`).join('')
+    : `<div class="empty">${SP.items.length ? 'No samples match your search.' : 'The sample pack folder is missing. Reinstall Mixbox Studio to restore it.'}</div>`;
+  markPreview();
+}
+$('#scats').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { SP.cat = b.dataset.cat; renderSamples(); } };
+$('#sq').oninput = e => { SP.q = e.target.value; renderSamples(); };
+$('#sfolder').onclick = () => NS ? NS.open() : toast('Available in the desktop app');
+$('#slist').onclick = async e => {
+  const b = e.target.closest('[data-act]'), row = e.target.closest('.srow'); if (!b || !row) return;
+  const rel = row.dataset.rel, it = SP.items.find(i => i.rel === rel);
+  try {
+    if (b.dataset.act === 'play') return preview(rel);
+    const buf = await sampleBuf(rel);
+    if (b.dataset.act === 'edit') { stopPreview(); loadEditor(clone(buf), it.name + '.wav'); return show('editor'); }
+    const bpm = bpmOf(it.name);
+    if (bpm && S.bpm !== 70 && S.bpm !== 140) { S.bpm = 70; $('#bpm').value = 70; mix(); setTimeout(() => toast('Tempo set to 70 BPM to match Digital Node loops'), 2300); }
+    addAudioClip(buf, pretty(it.name), 'dn:' + rel);
+  } catch { toast('Could not load ' + it.name); }
 };
+async function initSamples() {
+  if (!NS) return renderSamples();
+  try { SP.items = (await NS.list()).items; } catch { SP.items = []; }
+  renderSamples();
+  await Promise.all(S.tracks.map((t, i) => t.kit ? loadKit(i) : null));
+  loadPackClips();
+}
 
 /* ---------------- export ---------------- */
 function wav(b) {
@@ -581,7 +659,7 @@ function exportAudio(kind) {
 $('#ewav').onclick = () => exportAudio('wav'); $('#emp3').onclick = () => exportAudio('mp3');
 function saveProject() {
   const audio = {};
-  S.tracks.forEach(t => t.clips.forEach(c => { if (c && c.kind === 'audio' && BUFS[c.buf] && c.buf !== 'demo') audio[c.buf] = b64(wav(BUFS[c.buf])); }));
+  S.tracks.forEach(t => t.clips.forEach(c => { if (c && c.kind === 'audio' && BUFS[c.buf] && c.buf !== 'demo' && !/^dn:/.test(c.buf)) audio[c.buf] = b64(wav(BUFS[c.buf])); }));
   saveAs('project.mixbox', new TextEncoder().encode(JSON.stringify({ app: 'mixbox', v: 1, project: S, audio })).buffer, [{ name: 'Mixbox project', extensions: ['mixbox'] }]);
 }
 function b64(ab) { const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
@@ -592,7 +670,7 @@ async function openProject(txt) {
     for (const [id, d] of Object.entries(j.audio || {})) { const bin = Uint8Array.from(atob(d), c => c.charCodeAt(0)); BUFS[id] = await ac.decodeAudioData(bin.buffer); }
     const p = j.project; S.bpm = p.bpm; S.swing = p.swing; S.sel = { t: 0, s: 0 };
     p.tracks.slice(0, S.tracks.length).forEach((t, i) => { Object.assign(S.tracks[i], t, { color: COLORS[i] }); });
-    $('#bpm').value = S.bpm; $('#swing').value = S.swing; mix(); renderGrid(); renderMixer(); renderPattern(); toast('Project loaded');
+    $('#bpm').value = S.bpm; $('#swing').value = S.swing; mix(); renderGrid(); renderMixer(); renderPattern(); S.tracks.forEach((t, i) => loadKit(i)); loadPackClips(); toast('Project loaded');
   } catch { toast('That file is not a Mixbox project'); }
 }
 
@@ -702,7 +780,7 @@ function drawViz() {
 /* ---------------- views, keys, files ---------------- */
 function show(v) {
   S.view = v; $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') renderGrid();
+  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') renderGrid(); if (v !== 'samples') stopPreview();
   lastMark = -1; persist();
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
@@ -710,7 +788,7 @@ document.addEventListener('keydown', e => {
   const tag = e.target.tagName, typing = (tag === 'INPUT' && !/range|checkbox|button/.test(e.target.type)) || tag === 'TEXTAREA' || tag === 'SELECT';
   if (typing) return;
   const mod = e.ctrlKey || e.metaKey;
-  if (e.code === 'Space') { e.preventDefault(); if (S.view === 'editor') ePlay(); else if (S.view === 'player') $('#ppp').click(); else (R.playing ? stop() : start()); return; }
+  if (e.code === 'Space') { e.preventDefault(); if (S.view === 'editor') ePlay(); else if (S.view === 'player') $('#ppp').click(); else if (S.view === 'samples' && SP.rel) stopPreview(); else (R.playing ? stop() : start()); return; }
   if (S.view === 'editor' && E.buf) {
     const k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? op.redo() : op.undo(); }
@@ -795,6 +873,7 @@ function frame() {
 mix(); renderGrid(); renderMixer();
 loadEditor(clone(BUFS.demo), 'Pluck loop (generated sample)'); E.undo = []; info();
 P.list.push({ name: 'Pluck loop (generated sample).wav', url: URL.createObjectURL(new Blob([wav(BUFS.demo)], { type: 'audio/wav' })) }); renderList();
-show(['session', 'pattern', 'editor', 'player'].includes(S.view) ? S.view : 'session');
+show(['session', 'pattern', 'editor', 'player', 'samples'].includes(S.view) ? S.view : 'session');
+initSamples();
 requestAnimationFrame(frame);
 }

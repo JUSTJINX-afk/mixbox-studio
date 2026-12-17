@@ -23,7 +23,17 @@
 | **Editor** | Waveform audio editor: select, cut/copy/paste/delete/trim, undo/redo, fades, normalize, amplify, reverse, echo, speed change, tone/noise generator, zoom. Exports WAV and MP3. Can send audio to a session clip. |
 | **Player** | Media player for audio and video: playlist, shuffle/repeat, A–B loop, speed, 10-band EQ with presets, subtitles (.srt/.vtt), fullscreen, spectrum visualizer. |
 
+| **Samples** | Browser for the built-in **Digital Node** witch house sample pack: preview, search, open in the Editor or add to the session. The Pattern drum rack can switch to the Digital Node kit. |
+
 The **record** button in the top bar captures the master output and opens it in the Editor.
+
+## Digital Node sample pack
+
+41 witch house sounds (slow 808s, cathedral snares, trap hat rolls, ghost choirs, cursed bells, drones, glitches and loops), all 70 BPM in A minor. Every sound is synthesized from code by [`tools/make-digital-node.js`](tools/make-digital-node.js), so the pack is original and royalty-free. It ships inside every installer and as `Digital-Node-Sample-Pack.zip` on each release.
+
+```bash
+npm run samples   # regenerate samples/Digital Node/
+```
 
 ## Run from source
 

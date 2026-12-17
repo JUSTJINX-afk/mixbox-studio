@@ -108,3 +108,22 @@ main{flex:1;position:relative;overflow:hidden}
 #toast.on{opacity:1}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:#15161bd0;font-size:24px;font-weight:700;border:3px dashed var(--acc)}
 body.dragging #drop{display:grid}
+
+/* samples */
+.sbanner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:18px 20px;border-radius:12px;background:linear-gradient(120deg,#2a1830,#15161b 70%);border:1px solid #3d2a45}
+.sbanner h2{margin:0;font-size:26px;letter-spacing:.5px}
+.sbanner p{margin:2px 0 0;color:var(--dim)}
+.seg small{color:var(--dim);font-size:11px}
+#slist{flex:1;border:1px solid var(--line);border-radius:8px;background:var(--p1)}
+.srow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid #262830}
+.srow:hover{background:#ffffff08}
+.srow.on{background:#b28cff1c}
+.srow .sp{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--p2);display:grid;place-items:center;padding:0;flex:none}
+.srow .sp svg{width:14px;height:14px;fill:var(--ink)}
+.srow.on .sp{background:#b28cff;border-color:#b28cff}.srow.on .sp svg{fill:#15161b}
+.srow .sn{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .tag{font-size:12px;color:var(--dim);background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.srow .tag.t2{color:#b28cff;border-color:#4a3a66}
+.srow .dur{width:52px;text-align:right;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.srow .btn{padding:4px 10px;font-size:13px}
+@media (max-width:800px){.srow .tag{display:none}}

@@ -3,6 +3,31 @@ const path = require('path');
 const fs = require('fs');
 
 let win;
+// The Digital Node sample pack ships next to the app (extraResources) when packaged.
+const SAMPLE_DIR = app.isPackaged ? path.join(process.resourcesPath, 'Digital Node') : path.join(__dirname, 'samples', 'Digital Node');
+
+function wavSeconds(file) {
+  try {
+    const fd = fs.openSync(file, 'r'), h = Buffer.alloc(44); fs.readSync(fd, h, 0, 44, 0); fs.closeSync(fd);
+    const ch = h.readUInt16LE(22), sr = h.readUInt32LE(24), bits = h.readUInt16LE(34), size = fs.statSync(file).size - 44;
+    return size / (sr * ch * bits / 8);
+  } catch { return 0; }
+}
+function listSamples() {
+  if (!fs.existsSync(SAMPLE_DIR)) return { dir: SAMPLE_DIR, items: [] };
+  const items = [];
+  for (const folder of fs.readdirSync(SAMPLE_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort())
+    for (const f of fs.readdirSync(path.join(SAMPLE_DIR, folder)).filter(f => /\.wav$/i.test(f)).sort())
+      items.push({ rel: folder + '/' + f, folder, name: f.replace(/\.wav$/i, ''), sec: wavSeconds(path.join(SAMPLE_DIR, folder, f)) });
+  return { dir: SAMPLE_DIR, items };
+}
+ipcMain.handle('samples-list', () => listSamples());
+ipcMain.handle('samples-read', (_e, rel) => {
+  const p = path.resolve(SAMPLE_DIR, String(rel));
+  if (!p.startsWith(SAMPLE_DIR + path.sep) || !/\.wav$/i.test(p)) throw new Error('Not a sample');
+  return fs.readFileSync(p);
+});
+ipcMain.handle('samples-open', () => shell.openPath(SAMPLE_DIR));
 const pendingFiles = process.argv.slice(1).filter(a => !a.startsWith('-') && fs.existsSync(a) && fs.statSync(a).isFile() && a !== '.');
 
 function send(ch, ...args) { if (win) win.webContents.send(ch, ...args); }
@@ -46,6 +71,7 @@ const menu = Menu.buildFromTemplate([
     { label: 'Open media…', accelerator: 'CmdOrCtrl+O', click: () => pickFiles('media') },
     { label: 'Open project…', accelerator: 'CmdOrCtrl+Shift+O', click: () => pickFiles('project') },
     { label: 'Save project…', accelerator: 'CmdOrCtrl+S', click: () => send('menu', 'save-project') },
+    { label: 'Show Digital Node sample pack folder', click: () => shell.openPath(SAMPLE_DIR) },
     { type: 'separator' },
     { label: 'Export editor audio as WAV…', accelerator: 'CmdOrCtrl+E', click: () => send('menu', 'export-wav') },
     { label: 'Export editor audio as MP3…', accelerator: 'CmdOrCtrl+Shift+E', click: () => send('menu', 'export-mp3') },
@@ -57,6 +83,7 @@ const menu = Menu.buildFromTemplate([
     { label: 'Pattern', accelerator: 'CmdOrCtrl+2', click: () => send('menu', 'view-pattern') },
     { label: 'Editor', accelerator: 'CmdOrCtrl+3', click: () => send('menu', 'view-editor') },
     { label: 'Player', accelerator: 'CmdOrCtrl+4', click: () => send('menu', 'view-player') },
+    { label: 'Samples', accelerator: 'CmdOrCtrl+5', click: () => send('menu', 'view-samples') },
     { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
     { type: 'separator' }, { role: 'toggleDevTools' }
   ] },

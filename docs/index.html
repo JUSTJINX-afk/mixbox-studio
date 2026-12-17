@@ -93,6 +93,21 @@ h2{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.01em}
 .tip h3{font-size:21px;margin-bottom:8px}
 .tip p{margin:0;color:var(--dim);font-size:15px}
 .tip kbd{font:600 14px Inter,sans-serif;background:var(--p2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--ink)}
+.dn{background:linear-gradient(160deg,#21142a 0%,#15161b 60%);border-top:1px solid #3d2a45}
+.dn-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+@media (max-width:860px){.dn-grid{grid-template-columns:1fr}}
+.dn h2{font-size:clamp(40px,6vw,64px)}
+.dn-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:28px 0}
+@media (max-width:520px){.dn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dn-stats div{background:#ffffff08;border:1px solid #3d2a45;border-radius:12px;padding:14px}
+.dn-stats b{display:block;font:800 26px Outfit,system-ui,sans-serif;color:var(--vio)}
+.dn-stats span{font-size:13px;color:var(--dim)}
+.dn-use{color:var(--dim);max-width:52ch}.dn-use b{color:var(--ink)}
+.dn .small{text-align:left}
+.dn-list{display:grid;gap:12px}
+.dn-list div{background:#15161bcc;border:1px solid #3d2a45;border-left:3px solid var(--c);border-radius:12px;padding:16px 18px}
+.dn-list b{display:block;font:700 18px Outfit,system-ui,sans-serif;margin-bottom:4px}
+.dn-list span{color:var(--dim);font-size:15px}
 footer{border-top:1px solid var(--line);padding:36px 0;color:var(--dim);font-size:15px}
 footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
 footer a{color:var(--ink)}
@@ -101,12 +116,12 @@ footer a{color:var(--ink)}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img src="img/icon.png" alt="">Mixbox Studio</a>
-  <div class="links"><a class="opt" href="#features">Features</a><a href="#download">Download</a><a href="https://github.com/JUSTJINX-afk/mixbox-studio">GitHub</a></div>
+  <div class="links"><a class="opt" href="#features">Features</a><a class="opt" href="#digital-node">Sample pack</a><a href="#download">Download</a><a href="https://github.com/JUSTJINX-afk/mixbox-studio">GitHub</a></div>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
   <h1>Make beats. Edit audio. Play anything.</h1>
-  <p class="lead">Mixbox Studio puts a clip launcher, step sequencer, audio editor and media player in one free desktop app.</p>
+  <p class="lead">Mixbox Studio puts a clip launcher, step sequencer, audio editor and media player in one free desktop app, with the <a href="#digital-node" style="color:var(--vio)">Digital Node</a> witch house sample pack included.</p>
   <div class="cta">
     <a class="btn big" id="hero-dl" href="#download"><svg viewBox="0 0 24 24"><path d="M12 3v11.2l4.1-4.1 1.4 1.4L12 17l-5.5-5.5 1.4-1.4 4.1 4.1V3zM4 19h16v2H4z"/></svg><span>Download free</span></a>
     <a class="btn" href="https://github.com/JUSTJINX-afk/mixbox-studio">View source</a>
@@ -117,6 +132,7 @@ footer a{color:var(--ink)}
     <span class="chip" style="--c:var(--amb)"><b>Pattern</b> beats &amp; melodies</span>
     <span class="chip" style="--c:var(--sup)"><b>Editor</b> waveform editing</span>
     <span class="chip" style="--c:var(--vio)"><b>Player</b> audio &amp; video</span>
+    <span class="chip" style="--c:var(--mint)"><b>Samples</b> Digital Node pack</span>
   </div>
   <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/session.jpg" alt="Mixbox Studio session view: a grid of colored clips across drums, bass, keys, lead and audio tracks, with a mixer below"></div>
 </div></header>
@@ -183,6 +199,27 @@ footer a{color:var(--ink)}
     <div style="--c:var(--acc)"><b>Perform</b><span>Launch scenes in Session and ride the mixer.</span></div>
     <div style="--c:var(--sup)"><b>Record</b><span>Hit record to capture the master output into the Editor.</span></div>
     <div style="--c:var(--vio)"><b>Finish</b><span>Trim, fade and export an MP3, then play it back in Player.</span></div>
+  </div>
+</div></section>
+
+<section id="digital-node" class="dn"><div class="wrap dn-grid">
+  <div>
+    <div class="eyebrow" style="--c:var(--vio)">Included free</div>
+    <h2>Digital Node</h2>
+    <p class="intro">A witch house sample pack built into Mixbox Studio. Slow 808s, cathedral snares, trap hat rolls, ghost choirs, cursed bells, drones and digital glitches. Every loop is 70 BPM in A minor, so it all locks together.</p>
+    <div class="dn-stats">
+      <div><b>41</b><span>sounds</span></div><div><b>70</b><span>BPM</span></div><div><b>A min</b><span>key</span></div><div><b>WAV</b><span>16-bit, 44.1 kHz</span></div>
+    </div>
+    <p class="dn-use">Open the <b>Samples</b> tab in the app to preview sounds and drop them into your session, or switch the drum rack to the <b>Digital Node</b> kit. Want the files for another DAW?</p>
+    <a class="btn" data-f="Digital-Node-Sample-Pack.zip" href="#"><svg viewBox="0 0 24 24"><path d="M12 3v11.2l4.1-4.1 1.4 1.4L12 17l-5.5-5.5 1.4-1.4 4.1 4.1V3zM4 19h16v2H4z"/></svg>Download the pack (.zip)</a>
+    <p class="small">Royalty-free for your own music. No credit needed.</p>
+  </div>
+  <div class="dn-list">
+    <div style="--c:var(--acc)"><b>Drums</b><span>Grave kick, crushed kick, cathedral snare, rust snare, veil clap, static &amp; mist hats, bone, chain and glass percussion</span></div>
+    <div style="--c:var(--amb)"><b>808s</b><span>Ritual A, hollow E, distorted C, A-to-E glide</span></div>
+    <div style="--c:var(--vio)"><b>One shots</b><span>Coven &amp; hex bells, ghost choirs (ooh / aah), sigil &amp; void stabs, cold plucks</span></div>
+    <div style="--c:var(--sup)"><b>Loops</b><span>Funeral drums, Node drums (140), 808 bass, hex chords, requiem choir, crystal arp, drone pad</span></div>
+    <div style="--c:var(--mint)"><b>FX &amp; textures</b><span>Tomb impact, static riser, reverse crash, sub drop, tape stop, phantom breath, glitches, vinyl dust, server hum</span></div>
   </div>
 </div></section>
 

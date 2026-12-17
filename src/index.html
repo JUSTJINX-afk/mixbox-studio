@@ -15,6 +15,7 @@
     <button data-v="pattern">Pattern</button>
     <button data-v="editor">Editor</button>
     <button data-v="player">Player</button>
+    <button data-v="samples">Samples</button>
   </nav>
   <div class="transport">
     <button id="play" class="tbtn" title="Play / stop (Space)"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
@@ -49,6 +50,7 @@
       <span class="grow"></span>
       <label class="num">Length <select id="plen"><option value="16">1 bar</option><option value="32">2 bars</option></select></label>
       <label class="num" id="pnl">New note <select id="pnote"><option value="1">1/16</option><option value="2">1/8</option><option value="4" selected>1/4</option><option value="8">1/2</option><option value="16">1 bar</option></select></label>
+      <label class="num" id="pkitl">Kit <select id="pkit"><option value="">Synth drums</option><option>Digital Node</option></select></label>
       <label class="num" id="pwl">Sound <select id="pwave"><option>sawtooth</option><option>square</option><option>triangle</option><option>sine</option></select></label>
       <button class="btn" id="pdn" title="Transpose down">−1</button><button class="btn" id="pup" title="Transpose up">+1</button>
       <button class="btn" id="prand">Randomize</button>
@@ -128,6 +130,16 @@
         <div id="peq"></div>
       </aside>
     </div>
+  </section>
+  <section id="v-samples" class="view">
+    <div class="sbanner">
+      <div><h2>Digital Node</h2><p>Witch house sample pack · 41 sounds · 70 BPM · A minor</p></div>
+      <span class="grow"></span>
+      <input id="sq" class="txt" type="search" placeholder="Search samples" aria-label="Search samples">
+      <button class="btn" id="sfolder">Show in folder</button>
+    </div>
+    <div class="bar wrap"><div id="scats" class="seg"></div><span class="grow"></span><span class="hint">Preview with ▶ · Edit opens it in the Editor · Add to session puts it on the Audio track</span></div>
+    <div id="slist" class="scroll"></div>
   </section>
 </main>
 <div id="toast" role="status"></div>
