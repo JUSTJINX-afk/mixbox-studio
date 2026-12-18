@@ -108,6 +108,20 @@ h2{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.01em}
 .dn-list div{background:#15161bcc;border:1px solid #3d2a45;border-left:3px solid var(--c);border-radius:12px;padding:16px 18px}
 .dn-list b{display:block;font:700 18px Outfit,system-ui,sans-serif;margin-bottom:4px}
 .dn-list span{color:var(--dim);font-size:15px}
+#safe{background:var(--p1);border-top:1px solid var(--line)}
+.safe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:36px}
+@media (max-width:1000px){.safe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.safe{grid-template-columns:1fr}}
+.safe div{background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.safe h3{font-size:21px}
+.safe p{margin:0;color:var(--dim);font-size:15px;flex:1}
+.safe a{color:var(--c);font-weight:600;font-size:15px}
+.verify{margin-top:22px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+.verify summary{cursor:pointer;font-weight:600;min-height:28px}
+.verify p,.verify li{color:var(--dim);font-size:15px}
+.verify b{color:var(--ink)}
+.verify ul{padding-left:20px;display:grid;gap:8px}
+.verify code{background:var(--p2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);padding:36px 0;color:var(--dim);font-size:15px}
 footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
 footer a{color:var(--ink)}
@@ -116,7 +130,7 @@ footer a{color:var(--ink)}
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#top"><img src="img/icon.png" alt="">Mixbox Studio</a>
-  <div class="links"><a class="opt" href="#features">Features</a><a class="opt" href="#digital-node">Sample pack</a><a href="#download">Download</a><a href="https://github.com/JUSTJINX-afk/mixbox-studio">GitHub</a></div>
+  <div class="links"><a class="opt" href="#features">Features</a><a class="opt" href="#digital-node">Sample pack</a><a href="#download">Download</a><a class="opt" href="#safe">Is it safe?</a><a href="https://github.com/JUSTJINX-afk/mixbox-studio">GitHub</a></div>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
@@ -249,6 +263,27 @@ footer a{color:var(--ink)}
   <p class="ver" id="ver">Latest version: 0.1.0 · <a href="https://github.com/JUSTJINX-afk/mixbox-studio/releases">All releases &amp; release notes</a></p>
 </div></section>
 
+<section id="safe"><div class="wrap">
+  <div class="eyebrow" style="--c:var(--mint)">Is it safe?</div>
+  <h2>Nothing hidden. Check it yourself.</h2>
+  <p class="intro">Mixbox Studio isn't code-signed yet (that costs money every year), so your computer will ask before opening it. Here's why you can trust the download anyway.</p>
+  <div class="safe">
+    <div style="--c:var(--mint)"><h3>Open source</h3><p>Every line of code is public on GitHub. Anyone can read exactly what the app does. There's no tracking, no ads and no account.</p><a href="https://github.com/JUSTJINX-afk/mixbox-studio">Read the code</a></div>
+    <div style="--c:var(--sup)"><h3>Built by GitHub</h3><p>Installers are built automatically by GitHub from that public code, not on someone's personal computer. GitHub signs a record proving each file came from it.</p><a href="https://github.com/JUSTJINX-afk/mixbox-studio/attestations">See the build records</a></div>
+    <div style="--c:var(--amb)"><h3>Checksums</h3><p>Every release lists a SHA-256 fingerprint for each file. If even one byte of your download changed, the fingerprint won't match.</p><a href="https://github.com/JUSTJINX-afk/mixbox-studio/releases">Get SHA256SUMS.txt</a></div>
+    <div style="--c:var(--vio)"><h3>Scan it</h3><p>Upload any installer to VirusTotal to check it with about 70 antivirus engines at once, before you run it.</p><a href="https://www.virustotal.com/gui/home/upload">Open VirusTotal</a></div>
+  </div>
+  <details class="verify"><summary>How to check a fingerprint</summary>
+    <p>Download the installer and <b>SHA256SUMS.txt</b> from the release, then run the command for your system in the folder you saved them to. The long code it prints must match the line for that file in SHA256SUMS.txt.</p>
+    <ul>
+      <li><b>Windows</b> (PowerShell): <code>Get-FileHash .\Mixbox.Studio-*-Setup.exe</code></li>
+      <li><b>Mac</b> (Terminal): <code>shasum -a 256 Mixbox.Studio-*.dmg</code></li>
+      <li><b>Linux</b>: <code>sha256sum -c SHA256SUMS.txt --ignore-missing</code></li>
+      <li><b>Prove it was built from the public code</b> (needs the <a href="https://cli.github.com">GitHub CLI</a>): <code>gh attestation verify FILE --repo JUSTJINX-afk/mixbox-studio</code></li>
+    </ul>
+  </details>
+</div></section>
+
 <section id="first-launch"><div class="wrap">
   <div class="eyebrow">Opening it for the first time</div>
   <h2>A security warning is normal</h2>
@@ -265,6 +300,7 @@ footer a{color:var(--ink)}
   <a href="https://github.com/JUSTJINX-afk/mixbox-studio">Source on GitHub</a>
   <a href="https://github.com/JUSTJINX-afk/mixbox-studio/issues">Report a bug</a>
   <a href="https://github.com/JUSTJINX-afk/mixbox-studio/releases">Releases</a>
+  <a href="https://github.com/JUSTJINX-afk/mixbox-studio/blob/main/LICENSE">MIT License</a>
 </div></footer>
 
 <script>

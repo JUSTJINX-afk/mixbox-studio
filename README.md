@@ -59,9 +59,21 @@ git push origin v0.1.0
 
 That builds on Windows, macOS and Linux runners and attaches every installer to a GitHub Release.
 
+### Verifying downloads
+
+Every release is built by GitHub Actions from this repository's public code, and each file gets a signed [build attestation](https://github.com/JUSTJINX-afk/mixbox-studio/attestations) plus an entry in `SHA256SUMS.txt`.
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing                              # file wasn't altered
+gh attestation verify "Mixbox.Studio-0.2.0-win-x64-Setup.exe" --repo JUSTJINX-afk/mixbox-studio  # built from this code
+```
+
 ### Code signing
 
-The builds are unsigned. Windows SmartScreen will warn ("More info → Run anyway"), and macOS Gatekeeper will block the first launch (right-click the app → Open, or run `xattr -cr "/Applications/Mixbox Studio.app"`). To sign, add an Apple Developer ID certificate / Windows code-signing certificate as `CSC_LINK` + `CSC_KEY_PASSWORD` secrets (and `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` for notarization), then remove `CSC_IDENTITY_AUTO_DISCOVERY: false` from the workflow.
+The installers aren't code-signed yet, so Windows SmartScreen warns on first launch ("More info → Run anyway") and macOS asks you to right-click → Open.
+
+- **macOS:** needs an Apple Developer Program membership (US$99/year), a *Developer ID Application* certificate and notarization (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
+- **Windows:** certificates now live on hardware tokens or in the cloud, so a downloadable `.pfx` no longer works. Options: Azure Trusted Signing, a cloud certificate from a CA, or free signing for open-source projects via the SignPath Foundation.
 
 ## Keyboard
 

@@ -16,6 +16,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # lets GitHub sign the build attestations
+  attestations: write
 
 jobs:
   build:
@@ -46,6 +48,15 @@ jobs:
         run: npx electron-builder ${{ matrix.target }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.zip
       - uses: actions/upload-artifact@v5
         with:
           name: installers-${{ matrix.os }}
@@ -66,6 +77,8 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Write checksums
+        run: cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: out/*
@@ -85,7 +98,6 @@ jobs:
             | **Mac** with Intel chip | `…-mac-x64.dmg` |
             | **Linux** (any distro) | `…-linux-x86_64.AppImage` |
             | **Linux** (Ubuntu / Debian / Mint) | `…-linux-amd64.deb` |
-
             | **Digital Node** witch house sample pack (WAV, any DAW) | `Digital-Node-Sample-Pack.zip` |
 
             The sample pack is also built into the app: open the **Samples** tab.
@@ -97,3 +109,11 @@ jobs:
             - **Windows:** "Windows protected your PC" → **More info** → **Run anyway**
             - **Mac:** right-click the app → **Open** → **Open**
             - **Linux:** make the AppImage executable (`chmod +x`), then run it
+
+            ## Verify your download
+            Every file was built by GitHub Actions straight from the public source code in this repository, and GitHub signed a record of that ([build attestations](https://github.com/${{ github.repository }}/attestations)).
+            - **Check the file wasn't changed:** compare its SHA-256 with `SHA256SUMS.txt`
+              - Windows (PowerShell): `Get-FileHash .\FILE`
+              - Mac: `shasum -a 256 FILE`
+              - Linux: `sha256sum FILE`
+            - **Check it was built from this code:** `gh attestation verify FILE --repo ${{ github.repository }}` (needs the [GitHub CLI](https://cli.github.com))
