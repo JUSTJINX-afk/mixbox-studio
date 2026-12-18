@@ -78,7 +78,11 @@ jobs:
           path: out
           merge-multiple: true
       - name: Write checksums
-        run: cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        # GitHub turns spaces in release file names into dots; rename first so the sums match the downloads.
+        run: |
+          cd out
+          for f in *\ *; do [ -e "$f" ] && mv -- "$f" "${f// /.}"; done
+          sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: out/*
