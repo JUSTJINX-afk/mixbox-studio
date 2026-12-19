@@ -1,0 +1,17 @@
+{
+  "name": "Mixbox Studio",
+  "short_name": "Mixbox",
+  "description": "Make beats, edit audio and play media. Clip launcher, step sequencer, audio editor, player and the Digital Node witch house sample pack.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15161b",
+  "theme_color": "#15161b",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -104,7 +104,7 @@ main{flex:1;position:relative;overflow:hidden}
 #peq{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:10px 6px}
 #peq div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
 #peq input{writing-mode:vertical-lr;direction:rtl;width:20px;height:110px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #toast.on{opacity:1}
 #drop{position:fixed;inset:0;display:none;place-items:center;background:#15161bd0;font-size:24px;font-weight:700;border:3px dashed var(--acc)}
 body.dragging #drop{display:grid}
@@ -127,3 +127,74 @@ body.dragging #drop{display:grid}
 .srow .dur{width:52px;text-align:right;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .srow .btn{padding:4px 10px;font-size:13px}
 @media (max-width:800px){.srow .tag{display:none}}
+
+/* ---------- tab icons (shown on phones) ---------- */
+#tabs svg{display:none;width:22px;height:22px;fill:currentColor}
+#tabs svg.st{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button,select,input,label{touch-action:manipulation}
+#wave{touch-action:none}
+
+/* ---------- touch screens: bigger targets, no zoom-on-focus ---------- */
+@media (pointer:coarse){
+  input[type=number],select,.txt,input[type=search]{font-size:16px}
+  .btn{min-height:40px}
+  .row{height:34px}
+  .drum .row{height:42px}
+  .row{grid-template-columns:84px repeat(var(--n),minmax(30px,1fr))}
+  input[type=range]{min-height:32px}
+}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  body{font-size:15px;height:100dvh}
+  header#top{gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));flex-wrap:nowrap}
+  .brand{font-size:0;gap:0}
+  .brand svg{width:30px;height:30px}
+  .transport{gap:8px;margin-left:auto;flex-wrap:nowrap}
+  .transport .opt{display:none}
+  .tbtn{width:42px;height:42px}
+  .lcd{min-width:64px;padding:6px 8px}
+  .num input[type=number]{width:58px}
+  /* bottom tab bar */
+  #tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;border-radius:0;padding:4px max(4px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:var(--p1);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+  #tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:11px;border-radius:8px;min-height:52px}
+  #tabs svg{display:block}
+  #tabs button.on{background:none;color:var(--acc)}
+  main{margin-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .view{padding:0 12px 16px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  /* toolbars become one swipeable row */
+  .bar.wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
+  .bar.wrap::-webkit-scrollbar{display:none}
+  .bar.wrap>*{flex:none}
+  .bar .hint{display:none}
+  .bar .grow{flex:0 0 8px}
+  /* session */
+  #grid,#mixer{grid-template-columns:repeat(var(--t),minmax(118px,1fr)) 96px}
+  .th{padding:6px 8px;font-size:13px}.th small{display:none}
+  .cell{height:52px;padding:0 8px;font-size:13px}
+  .scene{height:52px;font-size:13px}
+  #v-session .scroll{margin:0 -12px;padding:0 12px}
+  /* pattern */
+  #proll{min-height:300px}
+  #pname{width:140px}
+  /* editor */
+  #ewrap{min-height:260px}
+  #escroll{min-height:32px}
+  /* player */
+  #pgrid{gap:12px;padding-top:8px}
+  #stage{max-height:none}
+  #peq input{height:96px}
+  /* samples */
+  .sbanner{padding:14px;margin-top:8px}
+  .sbanner h2{font-size:22px}
+  .sbanner .grow{display:none}
+  .sbanner input{flex:1 1 100%}
+  .srow{gap:8px;padding:6px 8px}
+  .srow .dur{display:none}
+  .srow .sp{width:40px;height:40px}
+  .srow .btn{padding:4px 8px}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);text-align:center}
+}
+@media (max-width:380px){
+  .lcd{display:none}
+}

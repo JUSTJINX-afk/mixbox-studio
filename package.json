@@ -14,7 +14,8 @@
     "dist": "npm run samples && electron-builder",
     "dist:linux": "npm run samples && electron-builder --linux",
     "dist:win": "npm run samples && electron-builder --win",
-    "dist:mac": "npm run samples && electron-builder --mac"
+    "dist:mac": "npm run samples && electron-builder --mac",
+    "build:web": "npm run samples && node tools/build-web.js"
   },
   "dependencies": {
     "lamejs": "1.2.1"

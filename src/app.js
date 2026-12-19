@@ -18,7 +18,8 @@ comp.threshold.value = -8; comp.ratio.value = 4; comp.attack.value = 0.005; comp
 mAn.fftSize = 1024;
 bus.connect(master); master.connect(comp); comp.connect(mAn); mAn.connect(ac.destination);
 master.gain.value = 0.8;
-document.addEventListener('pointerdown', () => ac.state !== 'running' && ac.resume(), true);
+for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => ac.state !== 'running' && ac.resume(), true);
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
 document.addEventListener('keydown', () => ac.state !== 'running' && ac.resume(), true);
 
 function impulse(sec) {
@@ -293,7 +294,7 @@ function renderPattern() {
   const notes = c && c.kind === 'notes';
   $('#pnl').style.display = $('#pwl').style.display = $('#pdn').style.display = $('#pup').style.display = notes ? '' : 'none';
   $('#prand').style.display = c && c.kind === 'drums' ? '' : 'none';
-  $('#pkitl').style.display = tr.type === 'drums' && window.native?.samples ? '' : 'none'; $('#pkit').value = tr.kit || '';
+  $('#pkitl').style.display = tr.type === 'drums' && NS ? '' : 'none'; $('#pkit').value = tr.kit || '';
   $('#plen').parentElement.style.display = c && c.kind !== 'audio' ? '' : 'none';
   $('#pname').value = c ? c.name : ''; $('#pname').disabled = !c;
   $('#pwave').value = tr.wave;
@@ -552,7 +553,12 @@ function addAudioClip(buf, name, id) {
 $('#esend').onclick = () => { if (has()) addAudioClip(E.sel ? slice(E.buf, ...E.sel) : clone(E.buf), E.name.replace(/\.[^.]+$/, '') || 'Audio'); };
 
 /* ---------------- Digital Node sample pack ---------------- */
-const NS = window.native?.samples;
+const PACK_URL = 'samples/Digital%20Node/';
+const NS = window.native?.samples || (location.protocol.startsWith('http') ? {
+  list: async () => { const r = await fetch(PACK_URL + 'index.json'); if (!r.ok) throw 0; return r.json(); },
+  read: async rel => { const r = await fetch(PACK_URL + rel.split('/').map(encodeURIComponent).join('/')); if (!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()); },
+  open: null
+} : null);
 const KITS = { 'Digital Node': {
   files: ['Drums/DN_Kick_Grave.wav', 'Drums/DN_Snare_Cathedral.wav', 'Drums/DN_Clap_Veil.wav', 'Drums/DN_Hat_Closed_Static.wav', 'Drums/DN_Hat_Open_Mist.wav', 'Drums/DN_Perc_Bone.wav', 'Drums/DN_Rim_Glass.wav', 'Drums/DN_Perc_Chain.wav'],
   names: ['Grave kick', 'Cathedral snare', 'Veil clap', 'Static hat', 'Mist open hat', 'Bone perc', 'Glass rim', 'Chain perc'] } };
@@ -598,13 +604,14 @@ function renderSamples() {
     <span class="sn" title="${esc(i.name)}.wav">${esc(pretty(i.name))}</span>
     <span class="tag">${esc(i.folder)}</span>${bpmOf(i.name) ? `<span class="tag t2">${bpmOf(i.name)} BPM</span>` : ''}
     <span class="dur">${i.sec ? i.sec.toFixed(1) + ' s' : ''}</span>
-    <button class="btn" data-act="edit">Edit</button><button class="btn" data-act="session">Add to session</button></div>`).join('')
+    <button class="btn" data-act="edit">Edit</button><button class="btn" data-act="session" title="Add to session">+ Session</button></div>`).join('')
     : `<div class="empty">${SP.items.length ? 'No samples match your search.' : 'The sample pack folder is missing. Reinstall Mixbox Studio to restore it.'}</div>`;
   markPreview();
 }
 $('#scats').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { SP.cat = b.dataset.cat; renderSamples(); } };
 $('#sq').oninput = e => { SP.q = e.target.value; renderSamples(); };
-$('#sfolder').onclick = () => NS ? NS.open() : toast('Available in the desktop app');
+$('#sfolder').onclick = () => NS?.open ? NS.open() : toast('Available in the desktop app');
+if (!NS?.open) $('#sfolder').hidden = true;
 $('#slist').onclick = async e => {
   const b = e.target.closest('[data-act]'), row = e.target.closest('.srow'); if (!b || !row) return;
   const rel = row.dataset.rel, it = SP.items.find(i => i.rel === rel);
@@ -646,7 +653,13 @@ function mp3(b) {
 }
 async function saveAs(name, data, filters) {
   if (window.native) { const p = await window.native.save(name, data, filters); if (p) toast('Saved ' + p.split(/[\\/]/).pop()); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const type = /\.mp3$/.test(name) ? 'audio/mpeg' : /\.wav$/.test(name) ? 'audio/wav' : 'application/json';
+  const file = new File([data], name, { type });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast('Saved ' + name);
 }
 const base = () => (E.name || 'audio').replace(/\.[^.]+$/, '');
 function exportAudio(kind) {

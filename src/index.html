@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data:; img-src 'self' blob: data:; connect-src 'self' blob: data:">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mixbox">
 <title>Mixbox Studio</title>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -11,20 +16,20 @@
 <header id="top">
   <div class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#ff5a4e"/><path d="M8 20v-8M12 23V9M16 18v-4M20 22V10M24 19v-6" stroke="#15161b" stroke-width="2.4" stroke-linecap="round"/></svg>Mixbox</div>
   <nav id="tabs">
-    <button data-v="session" class="on">Session</button>
-    <button data-v="pattern">Pattern</button>
-    <button data-v="editor">Editor</button>
-    <button data-v="player">Player</button>
-    <button data-v="samples">Samples</button>
+    <button data-v="session" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Session</span></button>
+    <button data-v="pattern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4v4H3zM10 5h4v4h-4zM17 5h4v4h-4zM3 15h4v4H3zM10 15h4v4h-4z"/></svg><span>Pattern</span></button>
+    <button data-v="editor"><svg viewBox="0 0 24 24" class="st" aria-hidden="true"><path d="M2 12h2M5 8v8M8 5v14M11 9v6M14 3v18M17 7v10M20 10v4M22 12h0"/></svg><span>Editor</span></button>
+    <button data-v="player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Player</span></button>
+    <button data-v="samples"><svg viewBox="0 0 24 24" class="st" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span>Samples</span></button>
   </nav>
   <div class="transport">
     <button id="play" class="tbtn" title="Play / stop (Space)"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
     <button id="rec" class="tbtn" title="Record master output into the Editor"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></button>
     <div id="pos" class="lcd">1.1.1</div>
     <label class="num">BPM <input id="bpm" type="number" min="40" max="240" value="120"></label>
-    <label class="num">Swing <input id="swing" type="range" min="0" max="0.6" step="0.01" value="0"></label>
-    <label class="num">Master <input id="mvol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
-    <div class="mmeter"><i id="mm"></i></div>
+    <label class="num opt">Swing <input id="swing" type="range" min="0" max="0.6" step="0.01" value="0"></label>
+    <label class="num opt">Master <input id="mvol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    <div class="mmeter opt"><i id="mm"></i></div>
   </div>
 </header>
 

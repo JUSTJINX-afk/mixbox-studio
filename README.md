@@ -27,6 +27,15 @@
 
 The **record** button in the top bar captures the master output and opens it in the Editor.
 
+## Phone and browser version
+
+**[Open the web app](https://justjinx-afk.github.io/mixbox-studio/app/)**: no install needed, and it includes the Digital Node pack. It works on iPhone, Android and desktop browsers.
+
+- **iPhone:** open it in Safari, tap Share, then "Add to Home Screen". If there's no sound, check that the silent switch is off.
+- **Android:** open it in Chrome, tap ⋮, then "Install app".
+
+On a phone, exports open the share sheet so you can save them to Files or send them anywhere. To build the web version yourself, run `npm run build:web`; the output goes to `site/`.
+
 ## Digital Node sample pack
 
 41 witch house sounds (slow 808s, cathedral snares, trap hat rolls, ghost choirs, cursed bells, drones, glitches and loops), all 70 BPM in A minor. Every sound is synthesized from code by [`tools/make-digital-node.js`](tools/make-digital-node.js), so the pack is original and royalty-free. It ships inside every installer and as `Digital-Node-Sample-Pack.zip` on each release.

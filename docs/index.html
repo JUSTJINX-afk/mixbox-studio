@@ -74,8 +74,8 @@ h2{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.01em}
 .flow span{color:var(--dim);font-size:15px}
 /* downloads */
 #download{background:var(--p1);border-block:1px solid var(--line)}
-.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
-@media (max-width:900px){.dl{grid-template-columns:1fr}}
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:40px}
+@media (max-width:700px){.dl{grid-template-columns:1fr}}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:26px;display:flex;flex-direction:column;gap:14px}
 .card.me{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card h3{font-size:26px;display:flex;align-items:center;gap:12px}
@@ -138,9 +138,9 @@ footer a{color:var(--ink)}
   <p class="lead">Mixbox Studio puts a clip launcher, step sequencer, audio editor and media player in one free desktop app, with the <a href="#digital-node" style="color:var(--vio)">Digital Node</a> witch house sample pack included.</p>
   <div class="cta">
     <a class="btn big" id="hero-dl" href="#download"><svg viewBox="0 0 24 24"><path d="M12 3v11.2l4.1-4.1 1.4 1.4L12 17l-5.5-5.5 1.4-1.4 4.1 4.1V3zM4 19h16v2H4z"/></svg><span>Download free</span></a>
-    <a class="btn" href="https://github.com/JUSTJINX-afk/mixbox-studio">View source</a>
+    <a class="btn" id="hero-web" href="app/">Try it in your browser</a>
   </div>
-  <p class="small" id="hero-sub">For Windows, macOS and Linux · <a href="#download">All downloads</a></p>
+  <p class="small" id="hero-sub">For Windows, macOS, Linux, and phones in the browser · <a href="#download">All downloads</a></p>
   <div class="chips">
     <span class="chip" style="--c:var(--acc)"><b>Session</b> clip launcher</span>
     <span class="chip" style="--c:var(--amb)"><b>Pattern</b> beats &amp; melodies</span>
@@ -259,6 +259,12 @@ footer a{color:var(--ink)}
       <a class="btn" data-f="linux-amd64.deb" href="#">Ubuntu / Debian / Mint <small>.deb</small></a>
       <p>64-bit (x86_64). Make the AppImage executable, then double-click it.</p>
     </div>
+    <div class="card" data-os="phone">
+      <h3><svg viewBox="0 0 24 24"><path d="M7 1h10a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2zm0 3v15h10V4zm5 16.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>Phone &amp; browser</h3>
+      <a class="btn pri" href="app/">Open the web app</a>
+      <p>Nothing to install. Works on iPhone, Android and any computer browser, sample pack included.</p>
+      <p><b>Add it to your Home Screen:</b> iPhone: Safari → Share → “Add to Home Screen”. Android: Chrome → ⋮ → “Install app”.</p>
+    </div>
   </div>
   <p class="ver" id="ver">Latest version: 0.1.0 · <a href="https://github.com/JUSTJINX-afk/mixbox-studio/releases">All releases &amp; release notes</a></p>
 </div></section>
@@ -320,6 +326,14 @@ footer a{color:var(--ink)}
     mine.parentElement.prepend(mine);
     document.querySelector('#hero-dl span').textContent = 'Download for ' + names[os];
   }
+  const phone = /iPhone|iPad|iPod|Android/i.test(ua) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1);
+  if (phone) {
+    const hero = document.getElementById('hero-dl'), web = document.getElementById('hero-web');
+    hero.href = 'app/'; hero.querySelector('span').textContent = 'Open the app';
+    web.textContent = 'Desktop downloads'; web.href = '#download';
+    const card = document.querySelector('.card[data-os="phone"]');
+    card.classList.add('me'); card.parentElement.prepend(card);
+  }
 
   fetch(`https://api.github.com/repos/${REPO}/releases?per_page=5`)
     .then(r => r.ok ? r.json() : Promise.reject())
@@ -332,7 +346,7 @@ footer a{color:var(--ink)}
       });
       const v = document.getElementById('ver');
       v.firstChild.textContent = `Latest version: ${rel.tag_name.replace(/^v/, '')}${rel.prerelease ? ' (early preview)' : ''} · `;
-      if (mine) {
+      if (mine && !phone) {
         const pri = mine.querySelector('.btn.pri');
         const hero = document.getElementById('hero-dl');
         if (os !== 'mac' && pri && pri.href !== REL) hero.href = pri.href;

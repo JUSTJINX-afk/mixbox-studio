@@ -393,6 +393,7 @@ save('Textures', 'DN_Texture_Server_Hum', (() => {
 
 /* --- README --- */
 const groups = [...new Set(made.map(m => m.folder))];
+fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ items: made.map(m => ({ rel: m.folder + '/' + m.name + '.wav', folder: m.folder, name: m.name, sec: +m.sec.toFixed(3) })) }));
 fs.writeFileSync(path.join(OUT, 'README.txt'), [
   'DIGITAL NODE',
   'Witch house sample pack for Mixbox Studio',
