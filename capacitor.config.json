@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.justjinxafk.mixbox",
+  "appName": "Mixbox Studio",
+  "webDir": "site/app",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#15161b"
+  }
+}

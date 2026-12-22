@@ -1,0 +1,73 @@
+name: iPhone app (unsigned IPA)
+
+# Builds an UNSIGNED .ipa for sideloading (Sideloadly, AltStore, SideStore...).
+# The sideloading tool signs it with your own Apple ID when it installs it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the IPA to (leave empty to only keep it as a workflow artifact)
+        default: v0.2.0
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Build the web app (with Digital Node samples)
+        run: npm run build:web
+
+      - name: Create the iOS project
+        run: |
+          npm i --no-save @capacitor/cli@9 @capacitor/core@9 @capacitor/ios@9
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Mixbox" "$PL"
+          # Keep playing with the screen locked
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string audio" "$PL"
+          # Let exports show up in the Files app
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PL" || true
+          # Sound plays even when the silent switch is on
+          AD=ios/App/App/AppDelegate.swift
+          perl -0pi -e 's/import UIKit\n/import UIKit\nimport AVFoundation\n/; s/(didFinishLaunchingWithOptions[^{]*\{\n)/$1        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])\n/' "$AD"
+          grep -q AVAudioSession "$AD"
+          # App icon (1024 px, no transparency)
+          sips -z 1024 1024 web/icon-512.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Build (unsigned)
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build | tail -n 40
+          mkdir -p dist/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/App.app dist/Payload/
+          cd dist && zip -qry "Mixbox.Studio-$VER-ios-unsigned.ipa" Payload && rm -rf Payload && ls -la
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.ipa
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios-ipa
+          path: dist/*.ipa
+      - name: Attach to release
+        if: inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          files: dist/*.ipa

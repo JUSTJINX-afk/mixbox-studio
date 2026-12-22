@@ -1,6 +1,7 @@
 // Web-app extras: offline support and an "Add to Home Screen" tip for iPhone/iPad.
 'use strict';
-{
+// Skipped inside the iPhone app build (Capacitor), which is already installed and offline.
+if (!window.Capacitor) {
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
   }

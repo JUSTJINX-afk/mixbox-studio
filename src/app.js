@@ -554,7 +554,7 @@ $('#esend').onclick = () => { if (has()) addAudioClip(E.sel ? slice(E.buf, ...E.
 
 /* ---------------- Digital Node sample pack ---------------- */
 const PACK_URL = 'samples/Digital%20Node/';
-const NS = window.native?.samples || (location.protocol.startsWith('http') ? {
+const NS = window.native?.samples || (location.protocol !== 'file:' ? {
   list: async () => { const r = await fetch(PACK_URL + 'index.json'); if (!r.ok) throw 0; return r.json(); },
   read: async rel => { const r = await fetch(PACK_URL + rel.split('/').map(encodeURIComponent).join('/')); if (!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()); },
   open: null
