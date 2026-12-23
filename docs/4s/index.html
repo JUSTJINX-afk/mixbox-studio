@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mixbox Mini</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mixbox Mini">
+<link rel="apple-touch-icon" href="../img/icon.png">
+<style>
+/* Old-Safari-safe CSS only: no flexbox tricks, no variables. */
+* { -webkit-box-sizing: border-box; box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #15161b; color: #f3f4f7;
+  font-family: -apple-system, Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  padding: 14px;
+}
+h1 { font-size: 20px; margin: 0 0 2px; }
+h1 b { color: #ff5a4e; }
+.sub { color: #9aa0ab; font-size: 13px; margin: 0 0 14px; }
+.card { background: #1d1f27; border: 1px solid #2a2d38; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+label { display: block; font-size: 12px; color: #9aa0ab; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+.file { display: block; width: 100%; }
+.urlrow { margin-top: 10px; }
+input[type=text] {
+  width: 100%; padding: 10px; font-size: 16px;
+  background: #15161b; color: #fff; border: 1px solid #2a2d38; border-radius: 8px;
+}
+.btn {
+  display: inline-block; padding: 11px 16px; font-size: 15px; font-weight: bold;
+  background: #262932; color: #fff; border: 1px solid #39404e; border-radius: 8px;
+  text-decoration: none; -webkit-appearance: none; margin: 6px 6px 0 0;
+}
+.btn.pri { background: #ff5a4e; border-color: #ff5a4e; color: #1a0d0b; }
+.btn.load { margin-top: 10px; }
+video { width: 100%; background: #000; border-radius: 8px; display: block; }
+.media { margin-bottom: 10px; }
+.audioface { height: 90px; border-radius: 8px; background: #101119;
+  background-image: -webkit-gradient(linear, left top, right top, from(#ff5a4e22), to(#45b8ff22));
+  text-align: center; line-height: 90px; color: #666; font-size: 13px; }
+.time { font-variant-numeric: tabular-nums; font-size: 13px; color: #cfd3db; margin: 8px 0 4px; }
+input[type=range] { width: 100%; }
+.rowlabel { font-size: 12px; color: #9aa0ab; margin: 12px 0 4px; }
+.speeds .btn { padding: 9px 14px; }
+.speeds .btn.on { background: #45b8ff; border-color: #45b8ff; color: #04121b; }
+.hide { display: none; }
+.foot { color: #70757f; font-size: 12px; margin-top: 16px; line-height: 1.5; }
+.foot a { color: #45b8ff; }
+.tip { color: #ffcf6a; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h1><b>Mixbox</b> Mini</h1>
+<p class="sub">A small media player for older iPhones. Play an audio or video file, change the volume and speed.</p>
+
+<div class="card">
+  <label>Open a file</label>
+  <input class="file" id="file" type="file" accept="audio/*,video/*">
+  <div class="urlrow">
+    <label>…or play a web link</label>
+    <input id="url" type="text" placeholder="http://example.com/song.mp3" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <a class="btn pri load" id="loadurl" href="#">Load link</a>
+  </div>
+  <p class="tip" id="tip"></p>
+</div>
+
+<div class="card hide" id="player">
+  <div class="media">
+    <video id="v" webkit-playsinline playsinline controls="false"></video>
+    <div class="audioface hide" id="face">Audio</div>
+  </div>
+  <div class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></div>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+
+  <div class="rowlabel">Volume</div>
+  <input id="vol" type="range" min="0" max="100" value="100">
+
+  <div class="rowlabel">Speed</div>
+  <div class="speeds" id="speeds">
+    <a class="btn" href="#" data-s="0.5">0.5&times;</a>
+    <a class="btn on" href="#" data-s="1">1&times;</a>
+    <a class="btn" href="#" data-s="1.5">1.5&times;</a>
+    <a class="btn" href="#" data-s="2">2&times;</a>
+  </div>
+
+  <div style="margin-top:14px">
+    <a class="btn pri" id="play" href="#">Play</a>
+    <a class="btn" id="back" href="#">&#8630; 10s</a>
+    <a class="btn" id="fwd" href="#">10s &#8631;</a>
+  </div>
+</div>
+
+<p class="foot">
+  This is the cut-down player for very old phones. The full Mixbox &mdash; beats, editing and the sample pack &mdash;
+  is at <a href="../app/">the web app</a> on any newer phone or computer.
+</p>
+
+<script>
+/* Deliberately old-style JavaScript (no modern syntax) for iOS 9 Safari. */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var v = $('v'), face = $('face'), player = $('player'), tip = $('tip');
+  var cur = $('cur'), dur = $('dur'), seek = $('seek'), seeking = false;
+  var URLx = window.URL || window.webkitURL;
+  var current = null;
+
+  function fmt(t) {
+    if (!t || t < 0 || t !== t) t = 0;
+    var m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function show(name, isVideo) {
+    player.className = 'card';
+    if (isVideo) { v.className = ''; face.className = 'audioface hide'; }
+    else { v.className = 'hide'; face.className = 'audioface'; face.innerHTML = name || 'Audio'; }
+    tip.innerHTML = '';
+  }
+
+  function loadSrc(src, name, isVideo) {
+    current = src;
+    v.src = src;
+    show(name, isVideo);
+    try { v.load(); } catch (e) {}
+    v.play && v.play();
+    setPlayLabel();
+  }
+
+  $('file').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var isVideo = (f.type && f.type.indexOf('video') === 0) || /\.(mp4|mov|m4v|3gp)$/i.test(f.name);
+    try {
+      loadSrc(URLx.createObjectURL(f), f.name, isVideo);
+    } catch (e) {
+      tip.innerHTML = 'This phone could not open that file. Try a web link instead.';
+    }
+  }, false);
+
+  $('loadurl').addEventListener('click', function (e) {
+    e.preventDefault();
+    var u = $('url').value;
+    if (!u) return;
+    if (!/^https?:/i.test(u)) u = 'http://' + u;
+    var isVideo = /\.(mp4|mov|m4v|3gp|webm)(\?|$)/i.test(u);
+    loadSrc(u, u.split('/').pop(), isVideo);
+  }, false);
+
+  function setPlayLabel() {
+    $('play').innerHTML = (v.paused ? 'Play' : 'Pause');
+  }
+  $('play').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (v.paused) v.play(); else v.pause();
+    setPlayLabel();
+  }, false);
+  $('back').addEventListener('click', function (e) { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 10); }, false);
+  $('fwd').addEventListener('click', function (e) { e.preventDefault(); if (v.duration) v.currentTime = Math.min(v.duration, v.currentTime + 10); }, false);
+
+  v.addEventListener('play', setPlayLabel, false);
+  v.addEventListener('pause', setPlayLabel, false);
+  v.addEventListener('loadedmetadata', function () { dur.innerHTML = fmt(v.duration); }, false);
+  v.addEventListener('timeupdate', function () {
+    cur.innerHTML = fmt(v.currentTime);
+    if (!seeking && v.duration) seek.value = Math.round(v.currentTime / v.duration * 1000);
+  }, false);
+  v.addEventListener('error', function () {
+    tip.innerHTML = 'Could not play that. Older iPhones only handle MP3, M4A and MP4 files, and some web links are blocked.';
+  }, false);
+
+  seek.addEventListener('touchstart', function () { seeking = true; }, false);
+  seek.addEventListener('mousedown', function () { seeking = true; }, false);
+  function commitSeek() { if (v.duration) v.currentTime = seek.value / 1000 * v.duration; seeking = false; }
+  seek.addEventListener('change', commitSeek, false);
+  seek.addEventListener('touchend', commitSeek, false);
+  seek.addEventListener('mouseup', commitSeek, false);
+
+  $('vol').addEventListener('change', function () { v.volume = this.value / 100; }, false);
+  $('vol').addEventListener('input', function () { v.volume = this.value / 100; }, false);
+
+  var speeds = $('speeds').getElementsByTagName('a');
+  for (var i = 0; i < speeds.length; i++) {
+    speeds[i].addEventListener('click', function (e) {
+      e.preventDefault();
+      for (var j = 0; j < speeds.length; j++) speeds[j].className = 'btn';
+      this.className = 'btn on';
+      v.playbackRate = parseFloat(this.getAttribute('data-s'));
+    }, false);
+  }
+})();
+</script>
+</body>
+</html>
