@@ -449,6 +449,38 @@ function drawArrWave(cv, buf) {
   cx.fillStyle = 'rgba(0,0,0,0.25)';
   for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = 0; i < step; i++) { const s = ch[x * step + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; } cx.fillRect(x, mid + mn * mid, 1, Math.max(1, (mx - mn) * mid)); }
 }
+// Draw the pattern's actual content (notes + drum hits) inside a playlist clip — FL-style
+function drawPatternMini(cv, p, lenBars) {
+  const cx = cv.getContext('2d'), W = cv.width, H = cv.height; cx.clearRect(0, 0, W, H);
+  const notes = []; let hasNote = false, hasDrum = false;
+  S.tracks.forEach(tr => {
+    const c = tr.clips[p]; if (!c) return;
+    if (c.kind === 'notes') { hasNote = true; c.notes.forEach(n => notes.push(n)); }
+    else if (c.kind === 'drums') hasDrum = true;
+  });
+  let lo = 127, hi = 0; notes.forEach(n => { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); });
+  if (!hasNote) { lo = 48; hi = 72; } if (hi - lo < 7) { lo -= 3; hi += 4; }
+  const barW = W / lenBars, nArea = hasDrum ? H * 0.68 : H - 2, pad = 1.5;
+  const nColor = 'rgba(8,10,14,0.82)', dColor = 'rgba(8,10,14,0.5)';
+  for (let bi = 0; bi < lenBars; bi++) {
+    const x0 = bi * barW;
+    // melodic notes
+    cx.fillStyle = nColor;
+    notes.forEach(n => {
+      const s = n.s % 16, x = x0 + (s / 16) * barW, w = Math.max(2, (n.l / 16) * barW - 1);
+      const y = pad + (1 - (n.p - lo) / (hi - lo)) * (nArea - 4 - pad), hgt = Math.max(2, (nArea - pad) / Math.max(10, hi - lo) * 1.6);
+      cx.fillRect(x + 0.5, y, w, hgt);
+    });
+    // drum hits as ticks along the bottom band
+    if (hasDrum) {
+      cx.fillStyle = dColor;
+      S.tracks.forEach(tr => {
+        const c = tr.clips[p]; if (!c || c.kind !== 'drums') return;
+        for (let s = 0; s < 16; s++) { if (c.steps.some(row => row[s])) { const x = x0 + (s / 16) * barW; cx.fillRect(x + 0.5, nArea + 1, Math.max(1.5, barW / 16 - 1), H - nArea - 2); } }
+      });
+    }
+  }
+}
 
 const ARBW = 56;                                  // bar width in px (fixed, like a DAW timeline)
 function renderPlaylist() {
@@ -464,7 +496,7 @@ function renderPlaylist() {
     h += `<div class="arlab" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 2}">Pattern ${'ABCD'[p]}</div>`;
     for (let blk = 0; blk < L; blk++) {
       h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}" data-pat="${p}" data-blk="${blk}" style="grid-column:${blk + 2};grid-row:${p + 2}"></div>`;
-      if (S.song.seq[blk] === p) h += `<div class="arclip pat" data-pat="${p}" data-blk="${blk}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 2}">${'ABCD'[p]}</div>`;
+      if (S.song.seq[blk] === p) h += `<div class="arclip pat" data-pat="${p}" data-blk="${blk}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 2}"><canvas class="pmini" width="${ARBW - 6}" height="30"></canvas><span class="pn">${'ABCD'[p]}</span></div>`;
     }
   }
   S.arr.forEach((c, k) => {
@@ -477,6 +509,7 @@ function renderPlaylist() {
   });
   h += `<div class="arph" id="arph"></div></div></div>`;
   $('#playlist').innerHTML = h;
+  $$('#playlist .arclip.pat').forEach(el => { const cv = el.querySelector('.pmini'); if (cv) drawPatternMini(cv, +el.dataset.pat, 1); });
   S.arr.forEach(c => { const cv = $(`.aclip[data-arr="${c.id}"] .awave`), b = BUFS['arr:' + c.id]; if (cv && b) drawArrWave(cv, b); });
   if (R.playing && S.song.on) $('#psong').classList.add('on');
 }
