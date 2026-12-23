@@ -9,188 +9,307 @@
 <meta name="apple-mobile-web-app-title" content="Mixbox Mini">
 <link rel="apple-touch-icon" href="../img/icon.png">
 <style>
-/* Old-Safari-safe CSS only: no flexbox tricks, no variables. */
 * { -webkit-box-sizing: border-box; box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body {
-  background: #15161b; color: #f3f4f7;
-  font-family: -apple-system, Helvetica, Arial, sans-serif;
-  -webkit-text-size-adjust: 100%;
-  padding: 14px;
-}
-h1 { font-size: 20px; margin: 0 0 2px; }
-h1 b { color: #ff5a4e; }
-.sub { color: #9aa0ab; font-size: 13px; margin: 0 0 14px; }
+body { background: #15161b; color: #f3f4f7; font-family: -apple-system, Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; padding: 12px; }
+h1 { font-size: 20px; margin: 0 0 2px; } h1 b { color: #ff5a4e; }
+.sub { color: #9aa0ab; font-size: 13px; margin: 0 0 12px; }
+.tabs a { display: inline-block; padding: 9px 16px; font-size: 14px; font-weight: bold; color: #cfd3db; background: #1d1f27; border: 1px solid #2a2d38; border-radius: 8px; text-decoration: none; margin: 0 4px 10px 0; }
+.tabs a.on { background: #ff5a4e; border-color: #ff5a4e; color: #1a0d0b; }
 .card { background: #1d1f27; border: 1px solid #2a2d38; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-label { display: block; font-size: 12px; color: #9aa0ab; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
+label { display: block; font-size: 11px; color: #9aa0ab; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .04em; }
 .file { display: block; width: 100%; }
 .urlrow { margin-top: 10px; }
-input[type=text] {
-  width: 100%; padding: 10px; font-size: 16px;
-  background: #15161b; color: #fff; border: 1px solid #2a2d38; border-radius: 8px;
-}
-.btn {
-  display: inline-block; padding: 11px 16px; font-size: 15px; font-weight: bold;
-  background: #262932; color: #fff; border: 1px solid #39404e; border-radius: 8px;
-  text-decoration: none; -webkit-appearance: none; margin: 6px 6px 0 0;
-}
+input[type=text] { width: 100%; padding: 10px; font-size: 16px; background: #15161b; color: #fff; border: 1px solid #2a2d38; border-radius: 8px; }
+.btn { display: inline-block; padding: 10px 14px; font-size: 14px; font-weight: bold; background: #262932; color: #fff; border: 1px solid #39404e; border-radius: 8px; text-decoration: none; -webkit-appearance: none; margin: 6px 6px 0 0; }
 .btn.pri { background: #ff5a4e; border-color: #ff5a4e; color: #1a0d0b; }
-.btn.load { margin-top: 10px; }
+.btn.on { background: #45b8ff; border-color: #45b8ff; color: #04121b; }
+.btn.sm { padding: 8px 11px; font-size: 13px; }
 video { width: 100%; background: #000; border-radius: 8px; display: block; }
-.media { margin-bottom: 10px; }
-.audioface { height: 90px; border-radius: 8px; background: #101119;
-  background-image: -webkit-gradient(linear, left top, right top, from(#ff5a4e22), to(#45b8ff22));
-  text-align: center; line-height: 90px; color: #666; font-size: 13px; }
-.time { font-variant-numeric: tabular-nums; font-size: 13px; color: #cfd3db; margin: 8px 0 4px; }
+.audioface { height: 80px; border-radius: 8px; background: #101119; text-align: center; line-height: 80px; color: #666; font-size: 13px; }
+.time { font-size: 13px; color: #cfd3db; margin: 8px 0 4px; }
 input[type=range] { width: 100%; }
-.rowlabel { font-size: 12px; color: #9aa0ab; margin: 12px 0 4px; }
-.speeds .btn { padding: 9px 14px; }
-.speeds .btn.on { background: #45b8ff; border-color: #45b8ff; color: #04121b; }
+.rowlabel { font-size: 11px; color: #9aa0ab; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+canvas { width: 100%; height: 120px; display: block; background: #101119; border-radius: 8px; }
 .hide { display: none; }
-.foot { color: #70757f; font-size: 12px; margin-top: 16px; line-height: 1.5; }
+.foot { color: #70757f; font-size: 12px; margin-top: 14px; line-height: 1.5; }
 .foot a { color: #45b8ff; }
-.tip { color: #ffcf6a; font-size: 12px; margin-top: 8px; }
+.tip { color: #ffcf6a; font-size: 12px; margin-top: 8px; min-height: 1px; }
+.ok { color: #7ee0a2; }
 </style>
 </head>
 <body>
 
 <h1><b>Mixbox</b> Mini</h1>
-<p class="sub">A small media player for older iPhones. Play an audio or video file, change the volume and speed.</p>
+<p class="sub">A lightweight studio for older iPhones. Play media, or edit an audio clip and save it.</p>
 
-<div class="card">
-  <label>Open a file</label>
-  <input class="file" id="file" type="file" accept="audio/*,video/*">
-  <div class="urlrow">
-    <label>…or play a web link</label>
-    <input id="url" type="text" placeholder="http://example.com/song.mp3" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <a class="btn pri load" id="loadurl" href="#">Load link</a>
-  </div>
-  <p class="tip" id="tip"></p>
+<div class="tabs">
+  <a href="#" id="tPlay" class="on">Player</a>
+  <a href="#" id="tEdit">Editor</a>
 </div>
 
-<div class="card hide" id="player">
-  <div class="media">
-    <video id="v" webkit-playsinline playsinline controls="false"></video>
+<!-- ============ PLAYER ============ -->
+<div id="pane-play">
+  <div class="card">
+    <label>Open a file</label>
+    <input class="file" id="pfile" type="file" accept="audio/*,video/*">
+    <div class="urlrow">
+      <label>…or play a web link</label>
+      <input id="purl" type="text" placeholder="http://example.com/song.mp3" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <a class="btn pri" id="pload" href="#">Load link</a>
+    </div>
+    <p class="tip" id="ptip"></p>
+  </div>
+  <div class="card hide" id="pplayer">
+    <video id="v" webkit-playsinline playsinline></video>
     <div class="audioface hide" id="face">Audio</div>
+    <div class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></div>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <div class="rowlabel">Volume</div>
+    <input id="vol" type="range" min="0" max="100" value="100">
+    <div class="rowlabel">Speed</div>
+    <div id="pspeeds">
+      <a class="btn sm" href="#" data-s="0.5">0.5&times;</a>
+      <a class="btn sm on" href="#" data-s="1">1&times;</a>
+      <a class="btn sm" href="#" data-s="1.5">1.5&times;</a>
+      <a class="btn sm" href="#" data-s="2">2&times;</a>
+    </div>
+    <div style="margin-top:12px">
+      <a class="btn pri" id="pplay" href="#">Play</a>
+      <a class="btn" id="pback" href="#">&#8630; 10s</a>
+      <a class="btn" id="pfwd" href="#">10s &#8631;</a>
+    </div>
   </div>
-  <div class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></div>
-  <input id="seek" type="range" min="0" max="1000" value="0">
+</div>
 
-  <div class="rowlabel">Volume</div>
-  <input id="vol" type="range" min="0" max="100" value="100">
-
-  <div class="rowlabel">Speed</div>
-  <div class="speeds" id="speeds">
-    <a class="btn" href="#" data-s="0.5">0.5&times;</a>
-    <a class="btn on" href="#" data-s="1">1&times;</a>
-    <a class="btn" href="#" data-s="1.5">1.5&times;</a>
-    <a class="btn" href="#" data-s="2">2&times;</a>
+<!-- ============ EDITOR ============ -->
+<div id="pane-edit" class="hide">
+  <div class="card">
+    <label>Open an audio clip to edit</label>
+    <input class="file" id="efile" type="file" accept="audio/*">
+    <div class="urlrow">
+      <label>…or load from a web link</label>
+      <input id="eurl" type="text" placeholder="http://example.com/clip.mp3" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <a class="btn pri" id="eload" href="#">Load link</a>
+    </div>
+    <p class="tip" id="etip">Keep clips short on an old phone (under ~1 minute) so it doesn’t run out of memory.</p>
   </div>
 
-  <div style="margin-top:14px">
-    <a class="btn pri" id="play" href="#">Play</a>
-    <a class="btn" id="back" href="#">&#8630; 10s</a>
-    <a class="btn" id="fwd" href="#">10s &#8631;</a>
+  <div class="card hide" id="editor">
+    <canvas id="wave" width="600" height="120"></canvas>
+    <p class="time" id="einfo">&nbsp;</p>
+    <div style="margin-bottom:6px">
+      <a class="btn sm pri" id="eplay" href="#">Play</a>
+      <a class="btn sm" id="estop" href="#">Stop</a>
+      <a class="btn sm" id="esel" href="#">Select all</a>
+    </div>
+    <div class="rowlabel">Edit the selection</div>
+    <a class="btn sm" id="opTrim" href="#">Trim to it</a>
+    <a class="btn sm" id="opFadeIn" href="#">Fade in</a>
+    <a class="btn sm" id="opFadeOut" href="#">Fade out</a>
+    <a class="btn sm" id="opSilence" href="#">Silence</a>
+    <div class="rowlabel">Whole clip</div>
+    <a class="btn sm" id="opNorm" href="#">Normalize</a>
+    <a class="btn sm" id="opRev" href="#">Reverse</a>
+    <a class="btn sm" id="opHalf" href="#">Half speed</a>
+    <a class="btn sm" id="opDbl" href="#">Double speed</a>
+    <a class="btn sm" id="opUndo" href="#">Undo</a>
+    <div class="rowlabel">Save</div>
+    <a class="btn pri" id="opSave" href="#">Make a WAV file</a>
+    <p class="tip" id="esave"></p>
   </div>
 </div>
 
 <p class="foot">
-  This is the cut-down player for very old phones. The full Mixbox &mdash; beats, editing and the sample pack &mdash;
+  This is the cut-down studio for very old phones. The full Mixbox — beats, effects and the sample pack —
   is at <a href="../app/">the web app</a> on any newer phone or computer.
 </p>
 
 <script>
-/* Deliberately old-style JavaScript (no modern syntax) for iOS 9 Safari. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var v = $('v'), face = $('face'), player = $('player'), tip = $('tip');
-  var cur = $('cur'), dur = $('dur'), seek = $('seek'), seeking = false;
-  var URLx = window.URL || window.webkitURL;
-  var current = null;
 
-  function fmt(t) {
-    if (!t || t < 0 || t !== t) t = 0;
-    var m = Math.floor(t / 60), s = Math.floor(t % 60);
-    return m + ':' + (s < 10 ? '0' : '') + s;
+  /* ---- tabs ---- */
+  function tab(which) {
+    $('tPlay').className = which === 'play' ? 'on' : '';
+    $('tEdit').className = which === 'edit' ? 'on' : '';
+    $('pane-play').className = which === 'play' ? '' : 'hide';
+    $('pane-edit').className = which === 'edit' ? '' : 'hide';
   }
+  $('tPlay').onclick = function (e) { e.preventDefault(); tab('play'); };
+  $('tEdit').onclick = function (e) { e.preventDefault(); tab('edit'); };
 
-  function show(name, isVideo) {
-    player.className = 'card';
+  /* ================= PLAYER ================= */
+  var v = $('v'), face = $('face'), URLx = window.URL || window.webkitURL;
+  function fmt(t) { if (!t || t < 0 || t !== t) t = 0; var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
+  function pshow(name, isVideo) {
+    $('pplayer').className = 'card';
     if (isVideo) { v.className = ''; face.className = 'audioface hide'; }
     else { v.className = 'hide'; face.className = 'audioface'; face.innerHTML = name || 'Audio'; }
-    tip.innerHTML = '';
+    $('ptip').innerHTML = '';
   }
-
-  function loadSrc(src, name, isVideo) {
-    current = src;
-    v.src = src;
-    show(name, isVideo);
-    try { v.load(); } catch (e) {}
-    v.play && v.play();
-    setPlayLabel();
-  }
-
-  $('file').addEventListener('change', function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
-    var isVideo = (f.type && f.type.indexOf('video') === 0) || /\.(mp4|mov|m4v|3gp)$/i.test(f.name);
-    try {
-      loadSrc(URLx.createObjectURL(f), f.name, isVideo);
-    } catch (e) {
-      tip.innerHTML = 'This phone could not open that file. Try a web link instead.';
-    }
+  function pload(src, name, isVideo) { v.src = src; pshow(name, isVideo); try { v.load(); } catch (e) {} v.play && v.play(); plabel(); }
+  $('pfile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var vid = (f.type && f.type.indexOf('video') === 0) || /\.(mp4|mov|m4v|3gp)$/i.test(f.name);
+    try { pload(URLx.createObjectURL(f), f.name, vid); } catch (e) { $('ptip').innerHTML = 'This phone could not open that file.'; }
   }, false);
-
-  $('loadurl').addEventListener('click', function (e) {
-    e.preventDefault();
-    var u = $('url').value;
-    if (!u) return;
-    if (!/^https?:/i.test(u)) u = 'http://' + u;
-    var isVideo = /\.(mp4|mov|m4v|3gp|webm)(\?|$)/i.test(u);
-    loadSrc(u, u.split('/').pop(), isVideo);
+  $('pload').addEventListener('click', function (e) {
+    e.preventDefault(); var u = $('purl').value; if (!u) return; if (!/^https?:/i.test(u)) u = 'http://' + u;
+    pload(u, u.split('/').pop(), /\.(mp4|mov|m4v|3gp|webm)(\?|$)/i.test(u));
   }, false);
-
-  function setPlayLabel() {
-    $('play').innerHTML = (v.paused ? 'Play' : 'Pause');
-  }
-  $('play').addEventListener('click', function (e) {
-    e.preventDefault();
-    if (v.paused) v.play(); else v.pause();
-    setPlayLabel();
-  }, false);
-  $('back').addEventListener('click', function (e) { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 10); }, false);
-  $('fwd').addEventListener('click', function (e) { e.preventDefault(); if (v.duration) v.currentTime = Math.min(v.duration, v.currentTime + 10); }, false);
-
-  v.addEventListener('play', setPlayLabel, false);
-  v.addEventListener('pause', setPlayLabel, false);
-  v.addEventListener('loadedmetadata', function () { dur.innerHTML = fmt(v.duration); }, false);
-  v.addEventListener('timeupdate', function () {
-    cur.innerHTML = fmt(v.currentTime);
-    if (!seeking && v.duration) seek.value = Math.round(v.currentTime / v.duration * 1000);
-  }, false);
-  v.addEventListener('error', function () {
-    tip.innerHTML = 'Could not play that. Older iPhones only handle MP3, M4A and MP4 files, and some web links are blocked.';
-  }, false);
-
-  seek.addEventListener('touchstart', function () { seeking = true; }, false);
-  seek.addEventListener('mousedown', function () { seeking = true; }, false);
-  function commitSeek() { if (v.duration) v.currentTime = seek.value / 1000 * v.duration; seeking = false; }
-  seek.addEventListener('change', commitSeek, false);
-  seek.addEventListener('touchend', commitSeek, false);
-  seek.addEventListener('mouseup', commitSeek, false);
-
+  function plabel() { $('pplay').innerHTML = v.paused ? 'Play' : 'Pause'; }
+  $('pplay').addEventListener('click', function (e) { e.preventDefault(); if (v.paused) v.play(); else v.pause(); plabel(); }, false);
+  $('pback').addEventListener('click', function (e) { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 10); }, false);
+  $('pfwd').addEventListener('click', function (e) { e.preventDefault(); if (v.duration) v.currentTime = Math.min(v.duration, v.currentTime + 10); }, false);
+  v.addEventListener('play', plabel, false); v.addEventListener('pause', plabel, false);
+  v.addEventListener('loadedmetadata', function () { $('dur').innerHTML = fmt(v.duration); }, false);
+  var pseeking = false;
+  v.addEventListener('timeupdate', function () { $('cur').innerHTML = fmt(v.currentTime); if (!pseeking && v.duration) $('seek').value = Math.round(v.currentTime / v.duration * 1000); }, false);
+  v.addEventListener('error', function () { $('ptip').innerHTML = 'Could not play that. Old iPhones handle MP3, M4A and MP4 best.'; }, false);
+  $('seek').addEventListener('touchstart', function () { pseeking = true; }, false);
+  function pcommit() { if (v.duration) v.currentTime = $('seek').value / 1000 * v.duration; pseeking = false; }
+  $('seek').addEventListener('change', pcommit, false); $('seek').addEventListener('touchend', pcommit, false);
   $('vol').addEventListener('change', function () { v.volume = this.value / 100; }, false);
   $('vol').addEventListener('input', function () { v.volume = this.value / 100; }, false);
+  (function () { var a = $('pspeeds').getElementsByTagName('a'); for (var i = 0; i < a.length; i++) { a[i].addEventListener('click', function (e) { e.preventDefault(); for (var j = 0; j < a.length; j++) a[j].className = 'btn sm'; this.className = 'btn sm on'; v.playbackRate = parseFloat(this.getAttribute('data-s')); }, false); } })();
 
-  var speeds = $('speeds').getElementsByTagName('a');
-  for (var i = 0; i < speeds.length; i++) {
-    speeds[i].addEventListener('click', function (e) {
-      e.preventDefault();
-      for (var j = 0; j < speeds.length; j++) speeds[j].className = 'btn';
-      this.className = 'btn on';
-      v.playbackRate = parseFloat(this.getAttribute('data-s'));
-    }, false);
+  /* ================= EDITOR (Web Audio, iOS 9 safe) ================= */
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  var ac = null, buf = null, undo = null, selA = 0, selB = 1, src = null, playT0 = 0, playOff = 0, raf = 0;
+
+  function ctx() { if (!ac) { try { ac = new AC(); } catch (e) {} } return ac; }
+  function unlock() { var a = ctx(); if (!a) return; try { var b = a.createBuffer(1, 1, 22050); var s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start ? s.start(0) : s.noteOn(0); } catch (e) {} }
+  document.addEventListener('touchstart', unlock, false);
+
+  function etip(msg, ok) { var t = $('etip'); t.className = ok ? 'tip ok' : 'tip'; t.innerHTML = msg; }
+
+  function decode(arr, name) {
+    var a = ctx(); if (!a) { etip('This phone has no Web Audio support.'); return; }
+    etip('Working…');
+    try {
+      a.decodeAudioData(arr, function (b) {
+        buf = b; undo = null; selA = 0; selB = 1; $('editor').className = 'card';
+        drawWave(); info(); etip('Loaded “' + (name || 'clip') + '”. Drag across the waveform to select part of it.', true);
+      }, function () { etip('Could not read that audio. Try an MP3 or M4A clip.'); });
+    } catch (e) { etip('Could not read that audio on this phone.'); }
   }
+  $('efile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { decode(r.result, f.name); };
+    r.onerror = function () { etip('Could not open that file.'); }; r.readAsArrayBuffer(f);
+  }, false);
+  $('eload').addEventListener('click', function (e) {
+    e.preventDefault(); var u = $('eurl').value; if (!u) return; if (!/^https?:/i.test(u)) u = 'http://' + u;
+    etip('Downloading…');
+    var x = new XMLHttpRequest(); x.open('GET', u, true); x.responseType = 'arraybuffer';
+    x.onload = function () { if (x.status >= 200 && x.status < 300 && x.response) decode(x.response, u.split('/').pop()); else etip('Could not download that link (it may block other sites).'); };
+    x.onerror = function () { etip('Could not download that link (it may block other sites).'); };
+    try { x.send(); } catch (err) { etip('Could not download that link.'); }
+  }, false);
+
+  function chans(b) { var c = []; for (var i = 0; i < b.numberOfChannels; i++) c.push(b.getChannelData(i)); return c; }
+  function makeBuf(data, len, rate) { var b = ctx().createBuffer(data.length, len, rate); for (var i = 0; i < data.length; i++) b.getChannelData(i).set(data[i].subarray ? data[i].subarray(0, len) : data[i]); return b; }
+  function snapshot() { var d = chans(buf), c = []; for (var i = 0; i < d.length; i++) { var a = new Float32Array(d[i].length); a.set(d[i]); c.push(a); } undo = { data: c, len: buf.length, rate: buf.sampleRate }; }
+  function restore() { if (!undo) { etip('Nothing to undo.'); return; } buf = makeBuf(undo.data, undo.len, undo.rate); undo = null; selA = 0; selB = 1; drawWave(); info(); etip('Reverted.', true); }
+
+  function selSamples() { var n = buf.length; var a = Math.floor(selA * n), b = Math.floor(selB * n); if (b < a) { var t = a; a = b; b = t; } return [a, b]; }
+  function info() {
+    var d = buf.duration, r = buf.sampleRate; var s = selSamples();
+    $('einfo').innerHTML = fmt(d) + ' · ' + r + ' Hz · ' + buf.numberOfChannels + 'ch · selection ' + fmt((s[1] - s[0]) / r);
+  }
+
+  /* ---- waveform draw + touch selection ---- */
+  var cv = $('wave'), cx = cv.getContext('2d');
+  function drawWave() {
+    var W = cv.width, H = cv.height; cx.clearRect(0, 0, W, H);
+    cx.fillStyle = '#101119'; cx.fillRect(0, 0, W, H);
+    if (!buf) return;
+    var ch = buf.getChannelData(0), step = Math.ceil(ch.length / W), mid = H / 2;
+    cx.fillStyle = '#39404e';
+    for (var x = 0; x < W; x++) {
+      var mn = 1, mx = -1, start = x * step;
+      for (var i = 0; i < step; i++) { var s = ch[start + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; }
+      cx.fillRect(x, mid + mn * mid, 1, Math.max(1, (mx - mn) * mid));
+    }
+    var a = Math.min(selA, selB) * W, b = Math.max(selA, selB) * W;
+    cx.fillStyle = 'rgba(69,184,255,0.25)'; cx.fillRect(a, 0, b - a, H);
+    cx.fillStyle = '#45b8ff'; cx.fillRect(a, 0, 1, H); cx.fillRect(b, 0, 1, H);
+  }
+  function relX(e) { var r = cv.getBoundingClientRect(); var px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; var f = px / r.width; return f < 0 ? 0 : f > 1 ? 1 : f; }
+  var dragging = false;
+  function down(e) { if (!buf) return; e.preventDefault(); dragging = true; selA = selB = relX(e); drawWave(); }
+  function move(e) { if (!dragging) return; e.preventDefault(); selB = relX(e); drawWave(); }
+  function up() { dragging = false; if (Math.abs(selB - selA) < 0.005) { selA = 0; selB = 1; drawWave(); } info(); }
+  cv.addEventListener('touchstart', down, false); cv.addEventListener('touchmove', move, false); cv.addEventListener('touchend', up, false);
+  cv.addEventListener('mousedown', down, false); cv.addEventListener('mousemove', move, false); cv.addEventListener('mouseup', up, false);
+
+  /* ---- playback of edited buffer ---- */
+  function stop() { if (src) { try { src.stop ? src.stop(0) : src.noteOff(0); } catch (e) {} src = null; } if (raf) { cancelAnimationFrame ? cancelAnimationFrame(raf) : clearTimeout(raf); raf = 0; } $('eplay').innerHTML = 'Play'; }
+  function play() {
+    if (!buf) return; stop(); var a = ctx(); var s = selSamples();
+    var seg = a.createBuffer(buf.numberOfChannels, Math.max(1, s[1] - s[0]), buf.sampleRate);
+    for (var c = 0; c < buf.numberOfChannels; c++) seg.getChannelData(c).set(buf.getChannelData(c).subarray(s[0], s[1]));
+    src = a.createBufferSource(); src.buffer = seg; src.connect(a.destination);
+    src.onended = function () { $('eplay').innerHTML = 'Play'; };
+    src.start ? src.start(0) : src.noteOn(0); $('eplay').innerHTML = 'Playing…';
+  }
+  $('eplay').addEventListener('click', function (e) { e.preventDefault(); play(); }, false);
+  $('estop').addEventListener('click', function (e) { e.preventDefault(); stop(); }, false);
+  $('esel').addEventListener('click', function (e) { e.preventDefault(); selA = 0; selB = 1; drawWave(); info(); }, false);
+
+  /* ---- edit operations ---- */
+  function eachSel(fn) { snapshot(); var s = selSamples(); for (var c = 0; c < buf.numberOfChannels; c++) { var d = buf.getChannelData(c); fn(d, s[0], s[1]); } drawWave(); info(); }
+  $('opFadeIn').addEventListener('click', function (e) { e.preventDefault(); eachSel(function (d, a, b) { var n = b - a; for (var i = a; i < b; i++) d[i] *= (i - a) / n; }); etip('Faded in.', true); }, false);
+  $('opFadeOut').addEventListener('click', function (e) { e.preventDefault(); eachSel(function (d, a, b) { var n = b - a; for (var i = a; i < b; i++) d[i] *= 1 - (i - a) / n; }); etip('Faded out.', true); }, false);
+  $('opSilence').addEventListener('click', function (e) { e.preventDefault(); eachSel(function (d, a, b) { for (var i = a; i < b; i++) d[i] = 0; }); etip('Silenced the selection.', true); }, false);
+  $('opNorm').addEventListener('click', function (e) {
+    e.preventDefault(); snapshot(); var peak = 0, c, d, i;
+    for (c = 0; c < buf.numberOfChannels; c++) { d = buf.getChannelData(c); for (i = 0; i < d.length; i++) { var x = d[i] < 0 ? -d[i] : d[i]; if (x > peak) peak = x; } }
+    if (peak > 0) { var g = 0.98 / peak; for (c = 0; c < buf.numberOfChannels; c++) { d = buf.getChannelData(c); for (i = 0; i < d.length; i++) d[i] *= g; } }
+    drawWave(); info(); etip('Normalized (made as loud as possible without clipping).', true);
+  }, false);
+  $('opRev').addEventListener('click', function (e) { e.preventDefault(); snapshot(); for (var c = 0; c < buf.numberOfChannels; c++) buf.getChannelData(c).reverse(); drawWave(); info(); etip('Reversed.', true); }, false);
+  $('opTrim').addEventListener('click', function (e) {
+    e.preventDefault(); var s = selSamples(); if (s[1] - s[0] < 2) { etip('Select a region first.'); return; }
+    snapshot(); var len = s[1] - s[0], nb = ctx().createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+    for (var c = 0; c < buf.numberOfChannels; c++) nb.getChannelData(c).set(buf.getChannelData(c).subarray(s[0], s[1]));
+    buf = nb; selA = 0; selB = 1; drawWave(); info(); etip('Trimmed to the selection.', true);
+  }, false);
+  function resample(factor) {
+    snapshot(); var oldLen = buf.length, newLen = Math.max(1, Math.round(oldLen / factor));
+    var nb = ctx().createBuffer(buf.numberOfChannels, newLen, buf.sampleRate);
+    for (var c = 0; c < buf.numberOfChannels; c++) {
+      var o = buf.getChannelData(c), n = nb.getChannelData(c);
+      for (var i = 0; i < newLen; i++) { var p = i * factor, i0 = Math.floor(p), fr = p - i0; var s0 = o[i0] || 0, s1 = o[i0 + 1] || s0; n[i] = s0 + (s1 - s0) * fr; }
+    }
+    buf = nb; selA = 0; selB = 1; drawWave(); info();
+  }
+  $('opHalf').addEventListener('click', function (e) { e.preventDefault(); resample(0.5); etip('Slowed to half speed (deeper, witch-house style).', true); }, false);
+  $('opDbl').addEventListener('click', function (e) { e.preventDefault(); resample(2); etip('Sped up to double speed.', true); }, false);
+  $('opUndo').addEventListener('click', function (e) { e.preventDefault(); restore(); }, false);
+
+  /* ---- export to WAV ---- */
+  function wav(b) {
+    var ch = b.numberOfChannels, len = b.length, rate = b.sampleRate;
+    var bytes = 44 + len * ch * 2, ab = new ArrayBuffer(bytes), dv = new DataView(ab), o = 0;
+    function str(s) { for (var i = 0; i < s.length; i++) dv.setUint8(o++, s.charCodeAt(i)); }
+    function u32(x) { dv.setUint32(o, x, true); o += 4; } function u16(x) { dv.setUint16(o, x, true); o += 2; }
+    str('RIFF'); u32(bytes - 8); str('WAVE'); str('fmt '); u32(16); u16(1); u16(ch); u32(rate); u32(rate * ch * 2); u16(ch * 2); u16(16); str('data'); u32(len * ch * 2);
+    var chans = []; for (var c = 0; c < ch; c++) chans.push(b.getChannelData(c));
+    for (var i = 0; i < len; i++) for (var c2 = 0; c2 < ch; c2++) { var s = chans[c2][i]; s = s < -1 ? -1 : s > 1 ? 1 : s; dv.setInt16(o, s < 0 ? s * 32768 : s * 32767, true); o += 2; }
+    return ab;
+  }
+  $('opSave').addEventListener('click', function (e) {
+    e.preventDefault(); if (!buf) return;
+    try {
+      var blob = new Blob([wav(buf)], { type: 'audio/wav' });
+      var url = URLx.createObjectURL(blob);
+      $('esave').className = 'tip ok';
+      $('esave').innerHTML = 'Made a WAV. <a style="color:#45b8ff" href="' + url + '" target="_blank">Open it</a>, then touch-and-hold to save or share it.';
+    } catch (err) { $('esave').className = 'tip'; $('esave').innerHTML = 'Could not build the file on this phone.'; }
+  }, false);
 })();
 </script>
 </body>
