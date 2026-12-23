@@ -299,7 +299,7 @@ $('#mixer').addEventListener('click', e => {
   const t = S.tracks[+b.closest('.strip').dataset.i]; t[b.dataset.b] = !t[b.dataset.b]; b.setAttribute('aria-pressed', t[b.dataset.b]); mix();
 });
 
-/* ---------------- FL Studio view: channel rack + playlist ---------------- */
+/* ---------------- Beats view: channel rack + playlist ---------------- */
 const ROOT = { bass: 33, keys: 57, lead: 69 };          // default step-entry pitch per track
 function setUI(mode) {
   S.sessionUI = mode === 'fl' ? 'fl' : 'ableton';

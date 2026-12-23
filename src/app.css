@@ -204,7 +204,7 @@ button,select,input,label{touch-action:manipulation}
 .srow [data-act="del"]{color:var(--dim);padding:4px 9px}
 .srow [data-act="del"]:hover{color:#ff6b6b;border-color:#ff6b6b}
 
-/* ---- Session interface switch (Ableton / FL Studio) ---- */
+/* ---- Session interface switch (Clips / Beats) ---- */
 .ui-switch{margin-left:4px}
 #v-session[data-ui="ableton"] .fl-only{display:none}
 #v-session[data-ui="fl"] .ableton-only{display:none}
