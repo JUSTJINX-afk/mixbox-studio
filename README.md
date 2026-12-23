@@ -34,6 +34,20 @@ The **record** button in the top bar captures the master output and opens it in 
 - **iPhone:** open it in Safari, tap Share, then "Add to Home Screen". If there's no sound, check that the silent switch is off.
 - **Android:** open it in Chrome, tap ⋮, then "Install app".
 
+### Installed iPhone app (sideload)
+
+Prefer a real installed app over the browser version? Each release has an unsigned `.ipa`
+([latest](https://github.com/JUSTJINX-afk/mixbox-studio/releases/latest)) you can sideload
+with [Sideloadly](https://sideloadly.com) or [AltStore](https://altstore.io):
+
+1. Download `Mixbox.Studio-*-ios-unsigned.ipa` from the releases page.
+2. Open Sideloadly, plug in your iPhone, drag in the IPA, and sign in with your Apple ID.
+3. On the phone: Settings → General → VPN & Device Management → trust your Apple ID.
+
+Needs iOS 16 or newer. With a free Apple ID the app expires after 7 days and you re-sign it
+(AltStore can refresh it automatically). The IPA is built unsigned in CI by
+[`.github/workflows/ios.yml`](.github/workflows/ios.yml); your sideloading tool signs it.
+
 On a phone, exports open the share sheet so you can save them to Files or send them anywhere. To build the web version yourself, run `npm run build:web`; the output goes to `site/`.
 
 ## Digital Node sample pack
