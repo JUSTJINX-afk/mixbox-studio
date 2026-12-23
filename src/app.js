@@ -77,7 +77,7 @@ function chord(s, l, ...ps) { return ps.map(p => N(s, p, l)); }
 function demo() {
   return {
     bpm: 120, swing: 0, view: 'session', sel: { t: 0, s: 0 },
-    sessionUI: 'ableton', song: { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] },
+    sessionUI: 'ableton', song: { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] }, arr: [],
     tracks: [
       { name: 'Drums', type: 'drums', wave: 'sine', vol: .85, pan: 0, cut: 1, rev: .08, dly: 0, mute: false, solo: false, clips: [
         drumClip('Four on floor', [[0, 4, 8, 12], [], [4, 12], [2, 6, 10, 14], [15]]),
@@ -109,6 +109,7 @@ if (!S || !Array.isArray(S.tracks)) S = demo();
 if (S.sessionUI !== 'fl') S.sessionUI = 'ableton';
 if (!S.song || !Array.isArray(S.song.seq)) S.song = { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] };
 S.song.on = false;
+if (!Array.isArray(S.arr)) S.arr = [];
 S.tracks.forEach((t, i) => { t.color = COLORS[i % COLORS.length]; if (!Array.isArray(t.fx)) t.fx = []; });
 let saveT;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('mixbox.project', JSON.stringify(S)); } catch { } }, 400); }
@@ -200,8 +201,9 @@ function stopSrc(r, t) { if (r.src) { try { r.src.stop(t); } catch { } r.src = n
 function sched(st, t) {
   // Song (FL playlist) mode: at each bar, queue the pattern the playlist says to play.
   if (S.song.on && st % 16 === 0) {
-    const sc = S.song.seq[Math.floor(st / 16) % S.song.len];
+    const bar = Math.floor(st / 16) % S.song.len, sc = S.song.seq[bar];
     S.tracks.forEach((tr, i) => { RT[i].queued = (sc >= 0 && tr.clips[sc]) ? sc : -1; });
+    S.arr.forEach(c => { if (c.bar === bar) { const b = BUFS['arr:' + c.id]; if (b) { const s = ac.createBufferSource(); s.buffer = b; s.connect(bus); s.start(t); ARRC.src.push(s); s.onended = () => { ARRC.src = ARRC.src.filter(x => x !== s); }; } } });
   }
   if (st % 16 === 0) S.tracks.forEach((tr, i) => {
     const r = RT[i];
@@ -237,6 +239,7 @@ function start() {
 }
 function stop() {
   R.playing = false; R.q = []; R.ui = -1; S.song.on = false;
+  ARRC.src.forEach(s => { try { s.stop(); } catch { } }); ARRC.src = [];
   RT.forEach(r => { stopSrc(r, 0); if (r.queued !== null && r.queued >= 0) r.cur = r.queued; r.queued = null; });
   $('#play').classList.remove('on'); $('#pos').textContent = '1.1.1';
   $$('#psong').forEach(b => b.classList.remove('on'));
@@ -417,32 +420,88 @@ $('#rack').addEventListener('click', e => {
   persist();
 });
 
+/* ---- imported audio tracks on the playlist (waveform lanes) ---- */
+const ARRC = { src: [] };                 // playing arrangement sources (to stop)
+const barDur = () => 60 / S.bpm * 4;      // seconds per bar (16 steps)
+function arrClipBars(sec) { return Math.max(1, Math.round(sec / barDur())); }
+async function loadArr() {
+  try { for (const a of (await IDB.all('arr') || [])) { try { BUFS['arr:' + a.id] = await ac.decodeAudioData(a.bytes.slice(0)); } catch { } } } catch { }
+}
+async function importArrFiles(files) {
+  let added = 0;
+  for (const f of files) {
+    try {
+      const bytes = await f.arrayBuffer(); let buf;
+      try { buf = await ac.decodeAudioData(bytes.slice(0)); } catch { toast('Skipped “' + f.name + '” — not audio this app can read'); continue; }
+      const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      BUFS['arr:' + id] = buf; await IDB.put({ id, name: f.name.replace(/\.[^.]+$/, ''), bytes }, 'arr');
+      S.arr.push({ id, name: f.name.replace(/\.[^.]+$/, ''), bar: 0, len: arrClipBars(buf.duration), sec: buf.duration, color: COLORS[(4 + S.arr.length) % COLORS.length] });
+      added++;
+    } catch { toast('Could not import ' + f.name); }
+  }
+  if (added) { const need = Math.max(...S.arr.map(c => c.bar + c.len), S.song.len); if (need > S.song.len) growSong(need); renderPlaylist(); persist(); toast(added + ' track' + (added > 1 ? 's' : '') + ' imported — drag to position'); }
+}
+async function delArrClip(id) { S.arr = S.arr.filter(c => c.id !== id); delete BUFS['arr:' + id]; try { await IDB.del(id, 'arr'); } catch { } renderPlaylist(); persist(); }
+function growSong(n) { const seq = S.song.seq.slice(0, n); while (seq.length < n) seq.push(-1); S.song.len = n; S.song.seq = seq; }
+function drawArrWave(cv, buf) {
+  const cx = cv.getContext('2d'), W = cv.width, H = cv.height; cx.clearRect(0, 0, W, H);
+  const ch = buf.getChannelData(0), step = Math.max(1, Math.floor(ch.length / W)), mid = H / 2;
+  cx.fillStyle = 'rgba(0,0,0,0.25)';
+  for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = 0; i < step; i++) { const s = ch[x * step + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; } cx.fillRect(x, mid + mn * mid, 1, Math.max(1, (mx - mn) * mid)); }
+}
+
 function renderPlaylist() {
   const L = S.song.len;
   let h = `<div class="plhead"><button class="btn acc" id="psong">▶ Play song</button>
-    <label class="num">Length <select id="plen2"><option${L===4?' selected':''}>4</option><option${L===8?' selected':''}>8</option><option${L===16?' selected':''}>16</option></select></label>
-    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Tap a block to make that pattern play there. Patterns = A–D.</span></div>`;
+    <button class="btn" id="plimport">Import track</button><input id="plfile" type="file" accept="audio/*,video/*" multiple hidden>
+    <label class="num">Length <select id="plen2"><option${L === 4 ? ' selected' : ''}>4</option><option${L === 8 ? ' selected' : ''}>8</option><option${L === 16 ? ' selected' : ''}>16</option><option${L === 32 ? ' selected' : ''}>32</option></select></label>
+    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Tap blocks for patterns A–D. Import tracks to drop audio on the lanes below.</span></div>`;
   h += `<div class="plgrid" style="--n:${L}">`;
   for (let p = 0; p < 4; p++) {
-    h += `<span class="pllab" style="--c:${COLORS[p % COLORS.length]}">${'ABCD'[p]}</span>`;
-    for (let blk = 0; blk < L; blk++) h += `<button class="plcell${S.song.seq[blk] === p ? ' on' : ''}${blk % 4 === 0 ? ' b4' : ''}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2}" data-pat="${p}" data-blk="${blk}"></button>`;
+    h += `<span class="pllab" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 1}">${'ABCD'[p]}</span>`;
+    for (let blk = 0; blk < L; blk++) h += `<button class="plcell${S.song.seq[blk] === p ? ' on' : ''}${blk % 4 === 0 ? ' b4' : ''}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 1}" data-pat="${p}" data-blk="${blk}"></button>`;
   }
+  S.arr.forEach((c, k) => {
+    if (c.bar > L - 1) c.bar = L - 1;
+    const row = 5 + k;
+    h += `<span class="pllab aud" style="--c:${c.color};grid-row:${row}" title="${esc(c.name)}">♪</span>`;
+    h += `<div class="aclip" data-arr="${c.id}" style="--c:${c.color};grid-column:${c.bar + 2} / span ${c.len};grid-row:${row}" title="${esc(c.name)} — drag to move">
+      <canvas class="awave" width="${Math.min(1600, c.len * 140)}" height="40"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
+  });
   h += `</div>`;
   $('#playlist').innerHTML = h;
+  S.arr.forEach(c => { const cv = $(`.aclip[data-arr="${c.id}"] .awave`), b = BUFS['arr:' + c.id]; if (cv && b) drawArrWave(cv, b); });
   if (R.playing && S.song.on) $('#psong').classList.add('on');
 }
 $('#playlist').addEventListener('click', e => {
   if (e.target.id === 'psong') return R.playing && S.song.on ? stop() : playSong();
+  if (e.target.id === 'plimport') return $('#plfile').click();
   if (e.target.id === 'plclear') { S.song.seq = S.song.seq.map(() => -1); renderPlaylist(); persist(); return; }
+  const del = e.target.closest('[data-arrdel]'); if (del) return delArrClip(del.dataset.arrdel);
   const cell = e.target.closest('.plcell'); if (!cell) return;
   const p = +cell.dataset.pat, blk = +cell.dataset.blk;
   S.song.seq[blk] = S.song.seq[blk] === p ? -1 : p; renderPlaylist(); persist();
 });
 $('#playlist').addEventListener('change', e => {
+  if (e.target.id === 'plfile') { const files = [...e.target.files]; e.target.value = ''; if (files.length) importArrFiles(files); return; }
   if (e.target.id !== 'plen2') return;
-  const L = +e.target.value, seq = S.song.seq.slice(0, L);
-  while (seq.length < L) seq.push(-1); S.song.len = L; S.song.seq = seq; renderPlaylist(); persist();
+  growSong(+e.target.value); renderPlaylist(); persist();
 });
+// Drag audio clips along their lane (snap to bars)
+let plDrag = null;
+$('#playlist').addEventListener('pointerdown', e => {
+  const clip = e.target.closest('.aclip'); if (!clip || e.target.closest('[data-arrdel]')) return;
+  const c = S.arr.find(x => x.id === clip.dataset.arr); if (!c) return;
+  const cell = $('.plcell'); const cw = cell ? cell.getBoundingClientRect().width + 4 : 40;
+  plDrag = { c, clip, startX: e.clientX, startBar: c.bar, cw }; clip.setPointerCapture(e.pointerId); clip.classList.add('dragging');
+});
+$('#playlist').addEventListener('pointermove', e => {
+  if (!plDrag) return;
+  const d = Math.round((e.clientX - plDrag.startX) / plDrag.cw);
+  const nb = clamp(plDrag.startBar + d, 0, Math.max(0, S.song.len - 1));
+  if (nb !== plDrag.c.bar) { plDrag.c.bar = nb; plDrag.clip.style.gridColumn = `${nb + 2} / span ${plDrag.c.len}`; }
+});
+$('#playlist').addEventListener('pointerup', () => { if (plDrag) { plDrag.clip.classList.remove('dragging'); plDrag = null; persist(); } });
 
 /* ---------------- pattern editor (step sequencer + piano roll) ---------------- */
 function curClip() { return S.tracks[S.sel.t].clips[S.sel.s]; }
@@ -661,19 +720,19 @@ function info() {
   $('#einfo').textContent = `${E.name} · ${b.numberOfChannels === 1 ? 'Mono' : 'Stereo'} · ${sr} Hz · ${fmtp(b.duration)} · ` +
     (E.sel ? `Selection ${fmtp(E.sel[0] / sr)} → ${fmtp(E.sel[1] / sr)} (${fmtp((E.sel[1] - E.sel[0]) / sr)})` : `Cursor ${fmtp(E.cur / sr)}`) + ` · Undo ${E.undo.length}`;
 }
-let drag = null;
+let eDrag = null;
 cv.addEventListener('pointerdown', e => {
   if (!E.buf) return; cv.setPointerCapture(e.pointerId);
   const s = clamp(Math.round(E.v0 + e.offsetX * E.spp), 0, E.buf.length);
-  if (e.shiftKey && (E.sel || E.cur)) { const anchor = E.sel ? (Math.abs(s - E.sel[0]) < Math.abs(s - E.sel[1]) ? E.sel[1] : E.sel[0]) : E.cur; drag = anchor; E.sel = [Math.min(anchor, s), Math.max(anchor, s)]; }
-  else { drag = s; E.sel = null; E.cur = s; }
+  if (e.shiftKey && (E.sel || E.cur)) { const anchor = E.sel ? (Math.abs(s - E.sel[0]) < Math.abs(s - E.sel[1]) ? E.sel[1] : E.sel[0]) : E.cur; eDrag = anchor; E.sel = [Math.min(anchor, s), Math.max(anchor, s)]; }
+  else { eDrag = s; E.sel = null; E.cur = s; }
   drawWave(); info();
 });
 cv.addEventListener('pointermove', e => {
-  if (drag == null) return; const s = clamp(Math.round(E.v0 + e.offsetX * E.spp), 0, E.buf.length);
-  E.sel = Math.abs(s - drag) > 2 * E.spp ? [Math.min(drag, s), Math.max(drag, s)] : null; drawWave(); info();
+  if (eDrag == null) return; const s = clamp(Math.round(E.v0 + e.offsetX * E.spp), 0, E.buf.length);
+  E.sel = Math.abs(s - eDrag) > 2 * E.spp ? [Math.min(eDrag, s), Math.max(eDrag, s)] : null; drawWave(); info();
 });
-cv.addEventListener('pointerup', () => { drag = null; if (E.sel) E.cur = E.sel[0]; });
+cv.addEventListener('pointerup', () => { eDrag = null; if (E.sel) E.cur = E.sel[0]; });
 cv.addEventListener('wheel', e => {
   if (!E.buf) return; e.preventDefault();
   if (e.ctrlKey || e.metaKey) zoom(e.deltaY > 0 ? 1.25 : 0.8, E.v0 + e.offsetX * E.spp);
@@ -732,14 +791,14 @@ const userRel = id => 'user:' + id;
 const IDB = {
   _db: null,
   open() { return this._db || (this._db = new Promise((res, rej) => {
-    const r = indexedDB.open('mixbox-samples', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 'id' });
+    const r = indexedDB.open('mixbox-samples', 2);
+    r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains('s')) db.createObjectStore('s', { keyPath: 'id' }); if (!db.objectStoreNames.contains('arr')) db.createObjectStore('arr', { keyPath: 'id' }); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   })); },
-  async _req(mode, run) { const db = await this.open(); return new Promise((res, rej) => { const rq = run(db.transaction('s', mode).objectStore('s')); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); },
-  all() { return this._req('readonly', s => s.getAll()); },
-  put(rec) { return this._req('readwrite', s => s.put(rec)); },
-  del(id) { return this._req('readwrite', s => s.delete(id)); }
+  async _req(store, mode, run) { const db = await this.open(); return new Promise((res, rej) => { const rq = run(db.transaction(store, mode).objectStore(store)); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); },
+  all(store = 's') { return this._req(store, 'readonly', s => s.getAll()); },
+  put(rec, store = 's') { return this._req(store, 'readwrite', s => s.put(rec)); },
+  del(id, store = 's') { return this._req(store, 'readwrite', s => s.delete(id)); }
 };
 const userItem = u => ({ rel: userRel(u.id), folder: u.pack, name: u.name, sec: u.sec, user: true });
 async function loadUserSamples() {
@@ -1102,6 +1161,7 @@ function frame() {
 /* ---------------- boot ---------------- */
 mix(); renderGrid(); renderMixer();
 RT.forEach((_, i) => buildFx(i)); renderFL();
+loadArr().then(() => renderPlaylist());
 loadEditor(clone(BUFS.demo), 'Pluck loop (generated sample)'); E.undo = []; info();
 P.list.push({ name: 'Pluck loop (generated sample).wav', url: URL.createObjectURL(new Blob([wav(BUFS.demo)], { type: 'audio/wav' })) }); renderList();
 show(['session', 'pattern', 'editor', 'player', 'samples'].includes(S.view) ? S.view : 'session');
