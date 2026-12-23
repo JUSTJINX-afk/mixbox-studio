@@ -294,7 +294,7 @@ function renderPattern() {
   const notes = c && c.kind === 'notes';
   $('#pnl').style.display = $('#pwl').style.display = $('#pdn').style.display = $('#pup').style.display = notes ? '' : 'none';
   $('#prand').style.display = c && c.kind === 'drums' ? '' : 'none';
-  $('#pkitl').style.display = tr.type === 'drums' && NS ? '' : 'none'; $('#pkit').value = tr.kit || '';
+  $('#pkitl').style.display = tr.type === 'drums' && (NS || userPacks().length) ? '' : 'none'; $('#pkit').value = tr.kit || '';
   $('#plen').parentElement.style.display = c && c.kind !== 'audio' ? '' : 'none';
   $('#pname').value = c ? c.name : ''; $('#pname').disabled = !c;
   $('#pwave').value = tr.wave;
@@ -566,14 +566,64 @@ const KB = {};             // track index -> [AudioBuffer per lane] for sample k
 const SP = { items: [], cat: 'All', q: '', cache: {}, src: null, rel: null };
 const pretty = n => n.replace(/^DN_/, '').replace(/_(\d+)bpm$/, '').replace(/_/g, ' ');
 const bpmOf = n => +((n.match(/_(\d+)bpm$/) || [])[1] || 0);
+
+/* ---- Your own uploaded sample packs (stored in the browser's IndexedDB) ---- */
+const USER = {};           // id -> { id, pack, name, type, bytes:ArrayBuffer, sec }
+const userRel = id => 'user:' + id;
+const IDB = {
+  _db: null,
+  open() { return this._db || (this._db = new Promise((res, rej) => {
+    const r = indexedDB.open('mixbox-samples', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  })); },
+  async _req(mode, run) { const db = await this.open(); return new Promise((res, rej) => { const rq = run(db.transaction('s', mode).objectStore('s')); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); },
+  all() { return this._req('readonly', s => s.getAll()); },
+  put(rec) { return this._req('readwrite', s => s.put(rec)); },
+  del(id) { return this._req('readwrite', s => s.delete(id)); }
+};
+const userItem = u => ({ rel: userRel(u.id), folder: u.pack, name: u.name, sec: u.sec, user: true });
+async function loadUserSamples() {
+  try { (await IDB.all() || []).forEach(u => { USER[u.id] = u; SP.items.push(userItem(u)); }); } catch { }
+}
+async function addUserFiles(files, pack) {
+  pack = ((pack || '').trim()) || 'My Samples';
+  let added = 0;
+  for (const f of files) {
+    try {
+      const bytes = await f.arrayBuffer();
+      let sec = 0; try { sec = (await ac.decodeAudioData(bytes.slice(0))).duration; }
+      catch { toast('Skipped “' + f.name + '” — not audio this app can read'); continue; }
+      const rec = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pack, name: f.name.replace(/\.[^.]+$/, ''), type: f.type, bytes, sec };
+      await IDB.put(rec); USER[rec.id] = rec; SP.items.push(userItem(rec)); added++;
+    } catch { toast('Could not add ' + f.name); }
+  }
+  if (added) { SP.cat = pack; refreshUserKits(); renderSamples(); toast(added + ' sample' + (added > 1 ? 's' : '') + ' added to “' + pack + '”'); }
+}
+async function delUser(id) {
+  await IDB.del(id); delete USER[id]; delete SP.cache[userRel(id)];
+  SP.items = SP.items.filter(i => i.rel !== userRel(id));
+  if (SP.cat !== 'All' && !SP.items.some(i => i.folder === SP.cat)) SP.cat = 'All';
+  refreshUserKits(); renderSamples();
+}
+const userPacks = () => [...new Set(Object.values(USER).map(u => u.pack))];
+// Each uploaded pack becomes a selectable drum kit (first 8 sounds map to the 8 step lanes).
+function refreshUserKits() {
+  userPacks().forEach(p => { const its = SP.items.filter(i => i.user && i.folder === p).slice(0, 8); KITS[p] = { user: true, files: its.map(i => i.rel), names: its.map(i => pretty(i.name)) }; });
+  Object.keys(KITS).forEach(k => { if (KITS[k].user && !userPacks().includes(k)) delete KITS[k]; });
+  const sel = $('#pkit'); if (sel) { const cur = sel.value; sel.innerHTML = '<option value="">Synth drums</option>' + Object.keys(KITS).map(k => `<option${k === cur ? ' selected' : ''}>${esc(k)}</option>`).join(''); }
+}
+
 async function sampleBuf(rel) {
   if (SP.cache[rel]) return SP.cache[rel];
-  const u8 = await NS.read(rel);
-  return SP.cache[rel] = await ac.decodeAudioData(u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength));
+  let bytes;
+  if (rel.indexOf('user:') === 0) { const u = USER[rel.slice(5)]; if (!u) throw 0; bytes = u.bytes.slice(0); }
+  else { const u8 = await NS.read(rel); bytes = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength); }
+  return SP.cache[rel] = await ac.decodeAudioData(bytes);
 }
 async function loadKit(t) {
   const k = KITS[S.tracks[t].kit];
-  if (!k || !NS) { delete KB[t]; return; }
+  if (!k) { delete KB[t]; return; }
   try { KB[t] = await Promise.all(k.files.map(sampleBuf)); } catch { delete KB[t]; toast('Could not load the ' + S.tracks[t].kit + ' kit'); }
 }
 // Clips made from the pack remember the file ("dn:" ids) and reload it on start.
@@ -595,16 +645,16 @@ async function preview(rel) {
   SP.src = s; SP.rel = rel; markPreview(); s.onended = () => { if (SP.src === s) stopPreview(); };
 }
 function renderSamples() {
-  if (!NS) { $('#slist').innerHTML = '<div class="empty">The Digital Node sample pack comes with the desktop app.</div>'; return; }
+  if (!NS && !SP.items.length) { $('#slist').innerHTML = '<div class="empty">Upload your own audio files above to build a sample pack. The Digital Node pack comes with the desktop app.</div>'; $('#scats').innerHTML = ''; return; }
   const cats = ['All', ...new Set(SP.items.map(i => i.folder))];
   $('#scats').innerHTML = cats.map(c => `<button class="${c === SP.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}${c === 'All' ? '' : ` <small>${SP.items.filter(i => i.folder === c).length}</small>`}</button>`).join('');
   const q = SP.q.toLowerCase(), list = SP.items.filter(i => (SP.cat === 'All' || i.folder === SP.cat) && (!q || (i.folder + ' ' + i.name).toLowerCase().includes(q)));
-  $('#slist').innerHTML = list.length ? list.map(i => `<div class="srow" data-rel="${esc(i.rel)}">
+  $('#slist').innerHTML = list.length ? list.map(i => `<div class="srow${i.user ? ' mine' : ''}" data-rel="${esc(i.rel)}">
     <button class="sp" data-act="play" title="Preview" aria-label="Preview ${esc(pretty(i.name))}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-    <span class="sn" title="${esc(i.name)}.wav">${esc(pretty(i.name))}</span>
-    <span class="tag">${esc(i.folder)}</span>${bpmOf(i.name) ? `<span class="tag t2">${bpmOf(i.name)} BPM</span>` : ''}
+    <span class="sn" title="${esc(i.name)}">${esc(pretty(i.name))}</span>
+    <span class="tag">${esc(i.folder)}</span>${i.user ? '<span class="tag t2">yours</span>' : (bpmOf(i.name) ? `<span class="tag t2">${bpmOf(i.name)} BPM</span>` : '')}
     <span class="dur">${i.sec ? i.sec.toFixed(1) + ' s' : ''}</span>
-    <button class="btn" data-act="edit">Edit</button><button class="btn" data-act="session" title="Add to session">+ Session</button></div>`).join('')
+    ${i.user ? '' : '<button class="btn" data-act="edit">Edit</button>'}<button class="btn" data-act="session" title="Add to session">+ Session</button>${i.user ? '<button class="btn" data-act="del" title="Delete this sample" aria-label="Delete">✕</button>' : ''}</div>`).join('')
     : `<div class="empty">${SP.items.length ? 'No samples match your search.' : 'The sample pack folder is missing. Reinstall Mixbox Studio to restore it.'}</div>`;
   markPreview();
 }
@@ -612,11 +662,14 @@ $('#scats').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { 
 $('#sq').oninput = e => { SP.q = e.target.value; renderSamples(); };
 $('#sfolder').onclick = () => NS?.open ? NS.open() : toast('Available in the desktop app');
 if (!NS?.open) $('#sfolder').hidden = true;
+$('#sadd').onclick = () => $('#supload').click();
+$('#supload').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) await addUserFiles(files, $('#spack').value); };
 $('#slist').onclick = async e => {
   const b = e.target.closest('[data-act]'), row = e.target.closest('.srow'); if (!b || !row) return;
   const rel = row.dataset.rel, it = SP.items.find(i => i.rel === rel);
   try {
     if (b.dataset.act === 'play') return preview(rel);
+    if (b.dataset.act === 'del') { if (SP.rel === rel) stopPreview(); return delUser(rel.slice(5)); }
     const buf = await sampleBuf(rel);
     if (b.dataset.act === 'edit') { stopPreview(); loadEditor(clone(buf), it.name + '.wav'); return show('editor'); }
     const bpm = bpmOf(it.name);
@@ -625,8 +678,9 @@ $('#slist').onclick = async e => {
   } catch { toast('Could not load ' + it.name); }
 };
 async function initSamples() {
-  if (!NS) return renderSamples();
-  try { SP.items = (await NS.list()).items; } catch { SP.items = []; }
+  if (NS) { try { SP.items = (await NS.list()).items; } catch { SP.items = []; } }
+  await loadUserSamples();
+  refreshUserKits();
   renderSamples();
   await Promise.all(S.tracks.map((t, i) => t.kit ? loadKit(i) : null));
   loadPackClips();

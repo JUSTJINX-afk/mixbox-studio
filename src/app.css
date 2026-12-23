@@ -198,3 +198,8 @@ button,select,input,label{touch-action:manipulation}
 @media (max-width:380px){
   .lcd{display:none}
 }
+
+/* Uploaded (user) sample packs */
+.srow.mine .tag.t2{color:#ff9d3a;border-color:#6a4a1f}
+.srow [data-act="del"]{color:var(--dim);padding:4px 9px}
+.srow [data-act="del"]:hover{color:#ff6b6b;border-color:#ff6b6b}
