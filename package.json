@@ -1,7 +1,7 @@
 {
   "name": "mixbox-studio",
   "productName": "Mixbox Studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Clip launcher, step sequencer, audio editor and media player in one app.",
   "homepage": "https://github.com/JUSTJINX-afk/mixbox-studio",
   "main": "main.js",
