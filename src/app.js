@@ -77,6 +77,7 @@ function chord(s, l, ...ps) { return ps.map(p => N(s, p, l)); }
 function demo() {
   return {
     bpm: 120, swing: 0, view: 'session', sel: { t: 0, s: 0 },
+    sessionUI: 'ableton', song: { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] },
     tracks: [
       { name: 'Drums', type: 'drums', wave: 'sine', vol: .85, pan: 0, cut: 1, rev: .08, dly: 0, mute: false, solo: false, clips: [
         drumClip('Four on floor', [[0, 4, 8, 12], [], [4, 12], [2, 6, 10, 14], [15]]),
@@ -105,6 +106,9 @@ function demo() {
 let S;
 try { S = JSON.parse(localStorage.getItem('mixbox.project')) } catch { }
 if (!S || !Array.isArray(S.tracks)) S = demo();
+if (S.sessionUI !== 'fl') S.sessionUI = 'ableton';
+if (!S.song || !Array.isArray(S.song.seq)) S.song = { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] };
+S.song.on = false;
 S.tracks.forEach((t, i) => t.color = COLORS[i % COLORS.length]);
 let saveT;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('mixbox.project', JSON.stringify(S)); } catch { } }, 400); }
@@ -155,6 +159,11 @@ const clipLen = c => c.kind === 'audio' ? c.bars * 16 : c.len;
 function stopSrc(r, t) { if (r.src) { try { r.src.stop(t); } catch { } r.src = null; } }
 
 function sched(st, t) {
+  // Song (FL playlist) mode: at each bar, queue the pattern the playlist says to play.
+  if (S.song.on && st % 16 === 0) {
+    const sc = S.song.seq[Math.floor(st / 16) % S.song.len];
+    S.tracks.forEach((tr, i) => { RT[i].queued = (sc >= 0 && tr.clips[sc]) ? sc : -1; });
+  }
   if (st % 16 === 0) S.tracks.forEach((tr, i) => {
     const r = RT[i];
     if (r.queued === null) return;
@@ -188,10 +197,15 @@ function start() {
   $('#play').classList.add('on');
 }
 function stop() {
-  R.playing = false; R.q = []; R.ui = -1;
+  R.playing = false; R.q = []; R.ui = -1; S.song.on = false;
   RT.forEach(r => { stopSrc(r, 0); if (r.queued !== null && r.queued >= 0) r.cur = r.queued; r.queued = null; });
   $('#play').classList.remove('on'); $('#pos').textContent = '1.1.1';
-  renderGrid(); markStep(-1);
+  $$('#psong').forEach(b => b.classList.remove('on'));
+  renderGrid(); if (S.sessionUI === 'fl') renderPlaylist(); markStep(-1);
+}
+function playSong() {
+  if (R.playing) stop();
+  S.song.on = true; start(); $('#psong').classList.add('on');
 }
 function launch(t, s) {
   const r = RT[t];
@@ -284,6 +298,96 @@ $('#mixer').addEventListener('click', e => {
   const b = e.target.closest('[data-b]'); if (!b) return;
   const t = S.tracks[+b.closest('.strip').dataset.i]; t[b.dataset.b] = !t[b.dataset.b]; b.setAttribute('aria-pressed', t[b.dataset.b]); mix();
 });
+
+/* ---------------- FL Studio view: channel rack + playlist ---------------- */
+const ROOT = { bass: 33, keys: 57, lead: 69 };          // default step-entry pitch per track
+function setUI(mode) {
+  S.sessionUI = mode === 'fl' ? 'fl' : 'ableton';
+  $('#v-session').dataset.ui = S.sessionUI;
+  $$('.ui-switch button').forEach(b => b.classList.toggle('on', b.dataset.ui === S.sessionUI));
+  if (S.sessionUI === 'fl') renderFL(); else renderGrid();
+  persist();
+}
+function renderFL() { renderRack(); renderPlaylist(); }
+
+function renderRack() {
+  const s = S.sel.s, letter = 'ABCD'[s];
+  let h = `<div class="rackhead"><span class="rtitle">Pattern</span>${[0,1,2,3].map(p => `<button class="patbtn${p === s ? ' on' : ''}" data-pat="${p}">${'ABCD'[p]}</button>`).join('')}<span class="grow"></span><button class="btn acc" id="rplay">▶ Play pattern</button></div>`;
+  S.tracks.forEach((t, i) => {
+    const c = t.clips[s];
+    if (t.type === 'drums') {
+      const names = t.kit && KITS[t.kit] ? KITS[t.kit].names : LANES;
+      h += `<div class="chanh" style="--c:${t.color}">${esc(t.name)}</div>`;
+      h += names.map((nm, l) => `<div class="chan" style="--c:${t.color}"><span class="clab" title="${esc(nm)}">${esc(nm)}</span>${step16(i, l, c && c.kind === 'drums' && c.steps[l])}</div>`).join('');
+    } else if (t.type === 'audio') {
+      h += `<div class="chan audio" style="--c:${t.color}"><span class="clab">${esc(t.name)}</span><span class="caudio">${c && c.kind === 'audio' ? esc(c.name) + (BUFS[c.buf] ? '' : ' (missing)') : 'empty — add from Samples'}</span></div>`;
+    } else {
+      h += `<div class="chan" style="--c:${t.color}"><span class="clab" title="Steps place a note at ${nn(ROOT[t.type])}. Open piano roll for more.">${esc(t.name)}</span>${step16(i, -1, null, c)}<button class="btn pr" data-roll="${i}">Piano roll</button></div>`;
+    }
+  });
+  $('#rack').innerHTML = h;
+}
+// Build 16 step buttons. For drums pass the lane's step array; for melodic pass the clip.
+function step16(i, l, drumRow, clip) {
+  let out = '';
+  for (let s = 0; s < 16; s++) {
+    const on = l >= 0 ? !!(drumRow && drumRow[s]) : !!(clip && clip.kind === 'notes' && clip.notes.some(n => n.s === s));
+    out += `<button class="fstep${s % 4 === 0 ? ' b4' : ''}${on ? ' on' : ''}" data-t="${i}" data-l="${l}" data-s="${s}"></button>`;
+  }
+  return out;
+}
+function ensurePatternClip(t, s) {
+  const tr = S.tracks[t];
+  if (tr.clips[s]) return tr.clips[s];
+  tr.clips[s] = tr.type === 'drums' ? drumClip('Pattern ' + 'ABCD'[s], []) : { kind: 'notes', name: 'Pattern ' + 'ABCD'[s], len: 16, notes: [] };
+  return tr.clips[s];
+}
+$('#rack').addEventListener('click', e => {
+  const roll = e.target.closest('[data-roll]'); if (roll) { S.sel = { t: +roll.dataset.roll, s: S.sel.s }; return show('pattern'); }
+  const pat = e.target.closest('[data-pat]'); if (pat) { S.sel = { t: S.sel.t, s: +pat.dataset.pat }; renderFL(); return; }
+  if (e.target.id === 'rplay') return launchScene(S.sel.s);
+  const b = e.target.closest('.fstep'); if (!b) return;
+  const t = +b.dataset.t, l = +b.dataset.l, s = +b.dataset.s, tr = S.tracks[t], c = ensurePatternClip(t, s === -1 ? S.sel.s : S.sel.s);
+  ac.resume();
+  if (l >= 0) {
+    c.steps[l][s] = !c.steps[l][s]; b.classList.toggle('on', c.steps[l][s]);
+    if (c.steps[l][s]) drum(l, ac.currentTime + 0.01, RT[t].n.inp, 1, KB[t]);
+  } else {
+    const p = ROOT[tr.type], has = c.notes.some(n => n.s === s);
+    c.notes = c.notes.filter(n => n.s !== s);
+    if (!has) { c.notes.push(N(s, p, 1)); b.classList.add('on'); synth(tr, p, ac.currentTime + 0.01, stepDur(), RT[t].n.inp); }
+    else b.classList.remove('on');
+  }
+  persist();
+});
+
+function renderPlaylist() {
+  const L = S.song.len;
+  let h = `<div class="plhead"><button class="btn acc" id="psong">▶ Play song</button>
+    <label class="num">Length <select id="plen2"><option${L===4?' selected':''}>4</option><option${L===8?' selected':''}>8</option><option${L===16?' selected':''}>16</option></select></label>
+    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Tap a block to make that pattern play there. Patterns = A–D.</span></div>`;
+  h += `<div class="plgrid" style="--n:${L}">`;
+  for (let p = 0; p < 4; p++) {
+    h += `<span class="pllab" style="--c:${COLORS[p % COLORS.length]}">${'ABCD'[p]}</span>`;
+    for (let blk = 0; blk < L; blk++) h += `<button class="plcell${S.song.seq[blk] === p ? ' on' : ''}${blk % 4 === 0 ? ' b4' : ''}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2}" data-pat="${p}" data-blk="${blk}"></button>`;
+  }
+  h += `</div>`;
+  $('#playlist').innerHTML = h;
+  if (R.playing && S.song.on) $('#psong').classList.add('on');
+}
+$('#playlist').addEventListener('click', e => {
+  if (e.target.id === 'psong') return R.playing && S.song.on ? stop() : playSong();
+  if (e.target.id === 'plclear') { S.song.seq = S.song.seq.map(() => -1); renderPlaylist(); persist(); return; }
+  const cell = e.target.closest('.plcell'); if (!cell) return;
+  const p = +cell.dataset.pat, blk = +cell.dataset.blk;
+  S.song.seq[blk] = S.song.seq[blk] === p ? -1 : p; renderPlaylist(); persist();
+});
+$('#playlist').addEventListener('change', e => {
+  if (e.target.id !== 'plen2') return;
+  const L = +e.target.value, seq = S.song.seq.slice(0, L);
+  while (seq.length < L) seq.push(-1); S.song.len = L; S.song.seq = seq; renderPlaylist(); persist();
+});
+$('.ui-switch').addEventListener('click', e => { const b = e.target.closest('[data-ui]'); if (b) setUI(b.dataset.ui); });
 
 /* ---------------- pattern editor (step sequencer + piano roll) ---------------- */
 function curClip() { return S.tracks[S.sel.t].clips[S.sel.s]; }
@@ -847,7 +951,7 @@ function drawViz() {
 /* ---------------- views, keys, files ---------------- */
 function show(v) {
   S.view = v; $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') renderGrid(); if (v !== 'samples') stopPreview();
+  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') { renderGrid(); if (S.sessionUI === 'fl') renderFL(); } if (v !== 'samples') stopPreview();
   lastMark = -1; persist();
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
@@ -918,6 +1022,10 @@ function frame() {
         const el = document.querySelector(`[data-pg="${i}-${r.cur}"]`); if (el) el.style.width = ((R.ui - r.start) % clipLen(c) + 1) / clipLen(c) * 100 + '%';
       });
       if (S.view === 'pattern') { const r = RT[S.sel.t], c = curClip(); markStep(r.cur === S.sel.s && c && R.ui >= r.start ? (R.ui - r.start) % clipLen(c) : -1); }
+      if (S.view === 'session' && S.sessionUI === 'fl') {
+        const st = R.ui % 16; $$('#rack .fstep').forEach(b => b.classList.toggle('pl', +b.dataset.s === st));
+        if (S.song.on) { const blk = Math.floor(R.ui / 16) % S.song.len; $$('#playlist .plcell').forEach(c => c.classList.toggle('pl', +c.dataset.blk === blk)); }
+      }
     }
   }
   $('#mm').style.width = level(mAn, mbuf) * 100 + '%';
@@ -938,6 +1046,7 @@ function frame() {
 
 /* ---------------- boot ---------------- */
 mix(); renderGrid(); renderMixer();
+$('#v-session').dataset.ui = S.sessionUI; $$('.ui-switch button').forEach(b => b.classList.toggle('on', b.dataset.ui === S.sessionUI)); if (S.sessionUI === 'fl') renderFL();
 loadEditor(clone(BUFS.demo), 'Pluck loop (generated sample)'); E.undo = []; info();
 P.list.push({ name: 'Pluck loop (generated sample).wav', url: URL.createObjectURL(new Blob([wav(BUFS.demo)], { type: 'audio/wav' })) }); renderList();
 show(['session', 'pattern', 'editor', 'player', 'samples'].includes(S.view) ? S.view : 'session');
