@@ -34,22 +34,19 @@
 </header>
 
 <main>
-  <section id="v-session" class="view on" data-ui="ableton">
+  <section id="v-session" class="view on">
     <div class="bar">
-      <strong>Session</strong>
-      <span class="seg ui-switch"><button data-ui="ableton" class="on">Clips</button><button data-ui="fl">Beats</button></span>
-      <span class="hint ableton-only">Click a clip to launch it on the next bar. Double-click to edit it. Empty slots get a new clip.</span>
-      <span class="hint fl-only">Click steps to build a beat. Chain patterns A–D in the playlist to make a song.</span>
+      <strong>Channel rack</strong>
+      <span class="hint">Click steps to build a beat. Pick a pattern A–D, chain them in the playlist, then open the Mixer to add effects.</span>
       <span class="grow"></span>
-      <button id="stopall" class="btn">Stop all clips</button>
+      <button id="stopall" class="btn">Stop</button>
     </div>
-    <div class="scroll ableton-only"><div id="grid"></div></div>
-    <div class="bar ableton-only"><strong>Mixer</strong><span class="hint" id="selinfo"></span><span class="grow"></span>
-      <button class="btn" id="cdup">Duplicate clip</button><button class="btn" id="cdel">Delete clip</button></div>
-    <div class="scroll ableton-only"><div id="mixer"></div></div>
-    <div class="scroll fl-only"><div id="rack"></div></div>
-    <div class="bar fl-only"><strong>Playlist</strong><span class="hint">Arrange your patterns into a song.</span></div>
-    <div class="scroll fl-only playlist-wrap"><div id="playlist"></div></div>
+    <div class="scroll"><div id="rack"></div></div>
+    <div class="bar"><strong>Playlist</strong><span class="hint">Tap blocks to arrange your patterns into a song.</span></div>
+    <div class="scroll playlist-wrap"><div id="playlist"></div></div>
+    <div class="bar"><strong>Mixer</strong><span class="hint">Volume, pan and insert effects (plugins) per channel.</span></div>
+    <div class="scroll"><div id="mixer"></div></div>
+    <div hidden><div id="grid"></div><span id="selinfo"></span><button id="cdup"></button><button id="cdel"></button></div>
   </section>
 
   <section id="v-pattern" class="view">

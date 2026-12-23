@@ -109,7 +109,7 @@ if (!S || !Array.isArray(S.tracks)) S = demo();
 if (S.sessionUI !== 'fl') S.sessionUI = 'ableton';
 if (!S.song || !Array.isArray(S.song.seq)) S.song = { on: false, len: 8, seq: [0, 0, 1, 1, 2, 2, 0, 3] };
 S.song.on = false;
-S.tracks.forEach((t, i) => t.color = COLORS[i % COLORS.length]);
+S.tracks.forEach((t, i) => { t.color = COLORS[i % COLORS.length]; if (!Array.isArray(t.fx)) t.fx = []; });
 let saveT;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('mixbox.project', JSON.stringify(S)); } catch { } }, 400); }
 
@@ -151,6 +151,45 @@ function mix() {
   dly.delayTime.setTargetAtTime(60 / S.bpm * 0.75, now, 0.05);
   persist();
 }
+
+/* ---------------- effects ("plugins") you can add to a channel ---------------- */
+const IMP = [impulse(0.6), impulse(1.7), impulse(3.2)];
+const distCurve = amt => { const k = amt * 90 + 1, n = 1024, c = new Float32Array(n); for (let x = 0; x < n; x++) { const s = x / n * 2 - 1; c[x] = (1 + k) * s / (1 + k * Math.abs(s)); } return c; };
+const FX = {
+  eq: { name: 'EQ', schema: [{ k: 'low', label: 'Low', min: -15, max: 15, step: 0.5, def: 0, u: 'dB' }, { k: 'mid', label: 'Mid', min: -15, max: 15, step: 0.5, def: 0, u: 'dB' }, { k: 'high', label: 'High', min: -15, max: 15, step: 0.5, def: 0, u: 'dB' }],
+    build() { const lo = filt('lowshelf', 220), md = filt('peaking', 1200, 1), hi = filt('highshelf', 4500); lo.connect(md).connect(hi); return { in: lo, out: hi, set(p) { lo.gain.value = p.low; md.gain.value = p.mid; hi.gain.value = p.high; } }; } },
+  filter: { name: 'Filter', schema: [{ k: 'cut', label: 'Cutoff', min: 0, max: 1, step: 0.01, def: 1 }, { k: 'res', label: 'Reso', min: 0, max: 18, step: 0.1, def: 1 }],
+    build() { const f = filt('lowpass', 20000, 0.7); return { in: f, out: f, set(p) { f.frequency.value = 80 * 250 ** p.cut; f.Q.value = p.res; } }; } },
+  hpf: { name: 'High-pass', schema: [{ k: 'cut', label: 'Cutoff', min: 0, max: 1, step: 0.01, def: 0 }, { k: 'res', label: 'Reso', min: 0, max: 18, step: 0.1, def: 1 }],
+    build() { const f = filt('highpass', 30, 0.7); return { in: f, out: f, set(p) { f.frequency.value = 30 * 180 ** p.cut; f.Q.value = p.res; } }; } },
+  reverb: { name: 'Reverb', schema: [{ k: 'size', label: 'Size', min: 0, max: 2, step: 1, def: 1, fmt: ['Small', 'Medium', 'Large'] }, { k: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, def: 0.3 }],
+    build() { const i = ac.createGain(), o = ac.createGain(), cv = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain(); cv.buffer = IMP[1]; i.connect(dry).connect(o); i.connect(cv).connect(wet).connect(o); return { in: i, out: o, set(p) { cv.buffer = IMP[Math.max(0, Math.min(2, p.size | 0))]; wet.gain.value = p.mix; dry.gain.value = 1; } }; } },
+  delay: { name: 'Delay', schema: [{ k: 'time', label: 'Time', min: 0, max: 1, step: 0.01, def: 0.3 }, { k: 'fb', label: 'Feedback', min: 0, max: 0.9, step: 0.01, def: 0.35 }, { k: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, def: 0.3 }],
+    build() { const i = ac.createGain(), o = ac.createGain(), d = ac.createDelay(1.6), fb = ac.createGain(), wet = ac.createGain(); i.connect(o); i.connect(d); d.connect(fb).connect(d); d.connect(wet).connect(o); return { in: i, out: o, set(p) { d.delayTime.value = 0.03 + p.time * 0.72; fb.gain.value = p.fb; wet.gain.value = p.mix; } }; } },
+  dist: { name: 'Distortion', schema: [{ k: 'drive', label: 'Drive', min: 0, max: 1, step: 0.01, def: 0.4 }, { k: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, def: 1 }],
+    build() { const i = ac.createGain(), o = ac.createGain(), ws = ac.createWaveShaper(), wet = ac.createGain(), dry = ac.createGain(); i.connect(dry).connect(o); i.connect(ws).connect(wet).connect(o); return { in: i, out: o, set(p) { ws.curve = distCurve(p.drive); wet.gain.value = p.mix; dry.gain.value = 1 - p.mix; } }; } },
+  chorus: { name: 'Chorus', schema: [{ k: 'depth', label: 'Depth', min: 0, max: 1, step: 0.01, def: 0.4 }, { k: 'rate', label: 'Rate', min: 0.1, max: 6, step: 0.1, def: 1.5 }, { k: 'mix', label: 'Mix', min: 0, max: 1, step: 0.01, def: 0.4 }],
+    build() { const i = ac.createGain(), o = ac.createGain(), d = ac.createDelay(0.05), lfo = osc2(), lg = ac.createGain(), wet = ac.createGain(); d.delayTime.value = 0.025; lfo.connect(lg); lg.connect(d.delayTime); lfo.start(); i.connect(o); i.connect(d).connect(wet).connect(o); return { in: i, out: o, set(p) { lg.gain.value = 0.012 * p.depth; lfo.frequency.value = p.rate; wet.gain.value = p.mix; }, dispose() { try { lfo.stop(); } catch { } } }; } },
+  comp: { name: 'Compressor', schema: [{ k: 'thr', label: 'Threshold', min: -50, max: 0, step: 1, def: -18, u: 'dB' }, { k: 'ratio', label: 'Ratio', min: 1, max: 12, step: 0.1, def: 4 }],
+    build() { const c = ac.createDynamicsCompressor(); c.attack.value = 0.005; c.release.value = 0.15; return { in: c, out: c, set(p) { c.threshold.value = p.thr; c.ratio.value = p.ratio; } }; } },
+  gain: { name: 'Gain', schema: [{ k: 'db', label: 'Gain', min: -24, max: 12, step: 0.5, def: 0, u: 'dB' }],
+    build() { const g = ac.createGain(); return { in: g, out: g, set(p) { g.gain.value = 10 ** (p.db / 20); } }; } }
+};
+function osc2() { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = 1.5; return o; }
+const fxDefault = type => { const p = {}; FX[type].schema.forEach(s => p[s.k] = s.def); return p; };
+function buildFx(i) {
+  const t = S.tracks[i], r = RT[i];
+  (r.ins || []).forEach(x => { try { x.node.dispose && x.node.dispose(); } catch { } });
+  r.ins = (t.fx || []).map(fx => { const node = FX[fx.type].build(); node.set(fx.p); return { fx, node }; });
+  try { r.n.inp.disconnect(); } catch { }
+  let prev = r.n.inp;
+  r.ins.forEach(x => { prev.connect(x.node.in); prev = x.node.out; });
+  prev.connect(r.n.fl);
+}
+function addFx(i, type) { const t = S.tracks[i]; (t.fx = t.fx || []).push({ type, p: fxDefault(type) }); buildFx(i); renderMixer(); persist(); }
+function delFx(i, k) { S.tracks[i].fx.splice(k, 1); buildFx(i); renderMixer(); persist(); }
+function moveFx(i, k, dir) { const a = S.tracks[i].fx, j = k + dir; if (j < 0 || j >= a.length) return; [a[k], a[j]] = [a[j], a[k]]; buildFx(i); renderMixer(); persist(); }
+function setFxParam(i, k, key, v) { S.tracks[i].fx[k].p[key] = v; RT[i].ins[k].node.set(S.tracks[i].fx[k].p); persist(); }
 
 /* ---------------- sequencer clock ---------------- */
 const R = { playing: false, step: 0, nextT: 0, q: [], ui: -1 };
@@ -201,7 +240,7 @@ function stop() {
   RT.forEach(r => { stopSrc(r, 0); if (r.queued !== null && r.queued >= 0) r.cur = r.queued; r.queued = null; });
   $('#play').classList.remove('on'); $('#pos').textContent = '1.1.1';
   $$('#psong').forEach(b => b.classList.remove('on'));
-  renderGrid(); if (S.sessionUI === 'fl') renderPlaylist(); markStep(-1);
+  renderGrid(); renderPlaylist(); markStep(-1);
 }
 function playSong() {
   if (R.playing) stop();
@@ -277,38 +316,55 @@ $('#cdup').onclick = () => {
   tr.clips[to] = JSON.parse(JSON.stringify(c)); tr.clips[to].name += ' copy'; S.sel.s = to; renderGrid(); persist();
 };
 
+const fxOptions = Object.keys(FX).map(k => `<option value="${k}">${FX[k].name}</option>`).join('');
+const fxShow = (s, v) => s.fmt ? s.fmt[v | 0] : (Math.round(v * 100) / 100) + (s.u ? ' ' + s.u : '');
+function fxCard(i, k) {
+  const fx = S.tracks[i].fx[k], def = FX[fx.type];
+  return `<div class="fxcard" data-k="${k}"><div class="fxh"><span class="fxn">${esc(def.name)}</span>
+    <button class="fxbtn" data-fxmove="-1" title="Move up">▲</button><button class="fxbtn" data-fxmove="1" title="Move down">▼</button>
+    <button class="fxbtn x" data-fxdel title="Remove">✕</button></div>` +
+    def.schema.map(s => `<label class="fxp">${esc(s.label)} <b>${esc('' + fxShow(s, fx.p[s.k]))}</b><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${fx.p[s.k]}" data-fx="${k}" data-key="${s.k}"></label>`).join('') + `</div>`;
+}
 function renderMixer() {
   $('#mixer').innerHTML = S.tracks.map((t, i) => `<div class="strip" style="--c:${t.color}" data-i="${i}"><h4>${esc(t.name)}</h4>
     <div class="meter"><i data-m="${i}"></i></div>
     <label for="vol${i}">Volume</label><input id="vol${i}" type="range" min="0" max="1" step="0.01" value="${t.vol}" data-k="vol">
     <label for="pan${i}">Pan</label><input id="pan${i}" type="range" min="-1" max="1" step="0.01" value="${t.pan}" data-k="pan">
-    <label for="cut${i}">Filter</label><input id="cut${i}" type="range" min="0" max="1" step="0.01" value="${t.cut}" data-k="cut">
-    <label for="rev${i}">Reverb</label><input id="rev${i}" type="range" min="0" max="1" step="0.01" value="${t.rev}" data-k="rev">
-    <label for="dly${i}">Delay</label><input id="dly${i}" type="range" min="0" max="1" step="0.01" value="${t.dly}" data-k="dly">
-    <div class="ms"><button class="btn m" aria-pressed="${t.mute}" data-b="mute">Mute</button><button class="btn" aria-pressed="${t.solo}" data-b="solo">Solo</button></div></div>`).join('')
-    + `<div class="strip" style="--c:var(--ink)"><h4>Returns</h4><label for="rret">Reverb</label><input id="rret" type="range" min="0" max="1" step="0.01" value="0.6"><label for="dfbk">Echo fb</label><input id="dfbk" type="range" min="0" max="0.85" step="0.01" value="0.38"></div>`;
+    <div class="ms"><button class="btn m" aria-pressed="${t.mute}" data-b="mute">Mute</button><button class="btn" aria-pressed="${t.solo}" data-b="solo">Solo</button></div>
+    <div class="sends"><label>Reverb send<input type="range" min="0" max="1" step="0.01" value="${t.rev}" data-k="rev"></label><label>Delay send<input type="range" min="0" max="1" step="0.01" value="${t.dly}" data-k="dly"></label></div>
+    <div class="inserts"><div class="ititle">Plugins</div>${(t.fx || []).map((_, k) => fxCard(i, k)).join('')}
+      <div class="addfx"><select class="addsel"><option value="">+ Add plugin…</option>${fxOptions}</select></div></div></div>`).join('')
+    + `<div class="strip master" style="--c:var(--ink)"><h4>Master FX</h4><label>Reverb return<input id="rret" type="range" min="0" max="1" step="0.01" value="0.6"></label><label>Echo feedback<input id="dfbk" type="range" min="0" max="0.85" step="0.01" value="0.38"></label></div>`;
 }
 $('#mixer').addEventListener('input', e => {
   if (e.target.id === 'rret') return revOut.gain.setTargetAtTime(+e.target.value, ac.currentTime, 0.01);
   if (e.target.id === 'dfbk') return dfb.gain.setTargetAtTime(+e.target.value, ac.currentTime, 0.01);
-  const st = e.target.closest('.strip'), k = e.target.dataset.k; if (!st || !k) return;
-  S.tracks[+st.dataset.i][k] = +e.target.value; mix();
+  const st = e.target.closest('.strip'); if (!st) return; const i = +st.dataset.i;
+  if (e.target.dataset.fx !== undefined) {
+    const k = +e.target.dataset.fx, key = e.target.dataset.key; setFxParam(i, k, key, +e.target.value);
+    const s = FX[S.tracks[i].fx[k].type].schema.find(x => x.k === key), lab = e.target.parentElement.querySelector('b'); if (lab) lab.textContent = fxShow(s, +e.target.value); return;
+  }
+  const k = e.target.dataset.k; if (!k) return;
+  S.tracks[i][k] = +e.target.value; mix();
+});
+$('#mixer').addEventListener('change', e => {
+  if (!e.target.classList.contains('addsel') || !e.target.value) return;
+  addFx(+e.target.closest('.strip').dataset.i, e.target.value);
 });
 $('#mixer').addEventListener('click', e => {
+  const strip = e.target.closest('.strip'); if (!strip) return; const i = +strip.dataset.i;
+  const card = e.target.closest('.fxcard');
+  if (card) { const k = +card.dataset.k;
+    if (e.target.closest('[data-fxdel]')) return delFx(i, k);
+    const mv = e.target.closest('[data-fxmove]'); if (mv) return moveFx(i, k, +mv.dataset.fxmove);
+  }
   const b = e.target.closest('[data-b]'); if (!b) return;
-  const t = S.tracks[+b.closest('.strip').dataset.i]; t[b.dataset.b] = !t[b.dataset.b]; b.setAttribute('aria-pressed', t[b.dataset.b]); mix();
+  const t = S.tracks[i]; t[b.dataset.b] = !t[b.dataset.b]; b.setAttribute('aria-pressed', t[b.dataset.b]); mix();
 });
 
 /* ---------------- Beats view: channel rack + playlist ---------------- */
 const ROOT = { bass: 33, keys: 57, lead: 69 };          // default step-entry pitch per track
-function setUI(mode) {
-  S.sessionUI = mode === 'fl' ? 'fl' : 'ableton';
-  $('#v-session').dataset.ui = S.sessionUI;
-  $$('.ui-switch button').forEach(b => b.classList.toggle('on', b.dataset.ui === S.sessionUI));
-  if (S.sessionUI === 'fl') renderFL(); else renderGrid();
-  persist();
-}
-function renderFL() { renderRack(); renderPlaylist(); }
+function renderFL() { renderRack(); renderPlaylist(); renderMixer(); }
 
 function renderRack() {
   const s = S.sel.s, letter = 'ABCD'[s];
@@ -387,7 +443,6 @@ $('#playlist').addEventListener('change', e => {
   const L = +e.target.value, seq = S.song.seq.slice(0, L);
   while (seq.length < L) seq.push(-1); S.song.len = L; S.song.seq = seq; renderPlaylist(); persist();
 });
-$('.ui-switch').addEventListener('click', e => { const b = e.target.closest('[data-ui]'); if (b) setUI(b.dataset.ui); });
 
 /* ---------------- pattern editor (step sequencer + piano roll) ---------------- */
 function curClip() { return S.tracks[S.sel.t].clips[S.sel.s]; }
@@ -951,7 +1006,7 @@ function drawViz() {
 /* ---------------- views, keys, files ---------------- */
 function show(v) {
   S.view = v; $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') { renderGrid(); if (S.sessionUI === 'fl') renderFL(); } if (v !== 'samples') stopPreview();
+  if (v === 'pattern') renderPattern(); if (v === 'editor') requestAnimationFrame(() => { if (E.buf && !E.peaks) fit(); else { clampView(); peaks(); drawWave(); } }); if (v === 'session') { renderGrid(); renderFL(); } if (v !== 'samples') stopPreview();
   lastMark = -1; persist();
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
@@ -1022,7 +1077,7 @@ function frame() {
         const el = document.querySelector(`[data-pg="${i}-${r.cur}"]`); if (el) el.style.width = ((R.ui - r.start) % clipLen(c) + 1) / clipLen(c) * 100 + '%';
       });
       if (S.view === 'pattern') { const r = RT[S.sel.t], c = curClip(); markStep(r.cur === S.sel.s && c && R.ui >= r.start ? (R.ui - r.start) % clipLen(c) : -1); }
-      if (S.view === 'session' && S.sessionUI === 'fl') {
+      if (S.view === 'session') {
         const st = R.ui % 16; $$('#rack .fstep').forEach(b => b.classList.toggle('pl', +b.dataset.s === st));
         if (S.song.on) { const blk = Math.floor(R.ui / 16) % S.song.len; $$('#playlist .plcell').forEach(c => c.classList.toggle('pl', +c.dataset.blk === blk)); }
       }
@@ -1046,7 +1101,7 @@ function frame() {
 
 /* ---------------- boot ---------------- */
 mix(); renderGrid(); renderMixer();
-$('#v-session').dataset.ui = S.sessionUI; $$('.ui-switch button').forEach(b => b.classList.toggle('on', b.dataset.ui === S.sessionUI)); if (S.sessionUI === 'fl') renderFL();
+RT.forEach((_, i) => buildFx(i)); renderFL();
 loadEditor(clone(BUFS.demo), 'Pluck loop (generated sample)'); E.undo = []; info();
 P.list.push({ name: 'Pluck loop (generated sample).wav', url: URL.createObjectURL(new Blob([wav(BUFS.demo)], { type: 'audio/wav' })) }); renderList();
 show(['session', 'pattern', 'editor', 'player', 'samples'].includes(S.view) ? S.view : 'session');

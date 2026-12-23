@@ -54,7 +54,7 @@ main{flex:1;position:relative;overflow:hidden}
 .scene{height:46px;border-radius:7px;background:var(--p2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:6px}
 .stopc{height:34px;border-radius:7px;background:var(--p1);border:1px solid var(--line);color:var(--dim)}
 /* mixer */
-#mixer{display:grid;gap:6px;grid-template-columns:repeat(var(--t),minmax(150px,1fr)) 110px;padding-bottom:4px}
+#mixer{display:grid;gap:8px;grid-template-columns:repeat(var(--t),minmax(190px,1fr)) minmax(150px,0.8fr);padding-bottom:4px;align-items:start}
 .strip{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
 .strip h4{grid-column:1/-1;margin:0;font-size:13px;display:flex;align-items:center;gap:6px}
 .strip h4::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -235,3 +235,22 @@ button,select,input,label{touch-action:manipulation}
 .plcell.b4{border-left:2px solid #3a3f4d}
 .plcell.on{background:var(--c);border-color:var(--c)}
 .plcell.pl{outline:2px solid #fff8;outline-offset:-2px}
+
+/* ---- Mixer channel strips with insert effects (plugins) ---- */
+.strip{align-self:start}
+.strip .sends{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:2px}
+.strip .sends label{display:flex;flex-direction:column;gap:2px;font-size:11px}
+.inserts{grid-column:1/-1;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.inserts .ititle{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:5px}
+.fxcard{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 7px;margin-bottom:5px}
+.fxh{display:flex;align-items:center;gap:4px;margin-bottom:3px}
+.fxh .fxn{flex:1;font-weight:600;font-size:12px;color:var(--c)}
+.fxbtn{border:1px solid var(--line);background:var(--p2);color:var(--dim);border-radius:5px;padding:1px 6px;font-size:11px;line-height:1.4}
+.fxbtn.x:hover{color:#ff6b6b;border-color:#ff6b6b}
+.fxp{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;font-size:11px;color:var(--dim);margin-top:3px}
+.fxp b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+.fxp input[type=range]{grid-column:1/-1;width:100%;margin:1px 0 2px}
+.addfx{margin-top:4px}
+.addfx .addsel{width:100%;background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px}
+.strip.master h4::before{background:var(--sup)}
+.strip.master label{display:flex;flex-direction:column;gap:3px;grid-column:1/-1}
