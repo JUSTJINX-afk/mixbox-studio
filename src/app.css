@@ -227,14 +227,20 @@ button,select,input,label{touch-action:manipulation}
 .chan .pr{grid-column:1 / -1;justify-self:start;margin-top:2px;padding:4px 10px;font-size:12px}
 @media(min-width:760px){.chan .pr{grid-column:auto;margin:0 0 0 6px}}
 
-/* FL playlist */
+/* Playlist — arrangement timeline (DAW style) */
 .plhead{display:flex;align-items:center;gap:8px;padding:4px 6px 10px;flex-wrap:wrap}
-.plgrid{display:grid;grid-template-columns:34px repeat(var(--n),1fr);gap:4px;padding:0 6px 8px;align-items:center}
-.pllab{grid-column:1;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-weight:700;color:var(--c);border:1px solid var(--c)}
-.plcell{height:30px;border-radius:6px;border:1px solid var(--line);background:#1b1d25;padding:0;cursor:pointer}
-.plcell.b4{border-left:2px solid #3a3f4d}
-.plcell.on{background:var(--c);border-color:var(--c)}
-.plcell.pl{outline:2px solid #fff8;outline-offset:-2px}
+.arrange{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:8px;background:#121a1e}
+.argrid{position:relative;display:grid;grid-template-columns:92px repeat(var(--n),var(--bw));width:max-content;min-width:100%}
+.arcorner{position:sticky;left:0;z-index:4;grid-column:1;grid-row:1;background:var(--p1);border-right:1px solid #0006;border-bottom:1px solid #0006}
+.artick{grid-row:1;font-size:10px;color:#8aa0a8;display:flex;align-items:flex-end;padding:0 0 2px 4px;border-bottom:1px solid #0006;border-left:1px solid #ffffff08}
+.artick.b4{border-left:1px solid #ffffff22;color:#cfe0e6;font-weight:600}
+.arlab{position:sticky;left:0;z-index:3;grid-column:1;background:var(--p1);border-right:1px solid #0006;border-top:1px solid #ffffff06;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:#d7dde3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arlab::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);flex:none}
+.arcell{background:#16242a;border-left:1px solid #ffffff08;border-top:1px solid #ffffff06;cursor:pointer}
+.arcell.b4{border-left:1px solid #ffffff1c}
+.arcell:hover{background:#1c2f36}
+.arclip{align-self:stretch;margin:2px;border-radius:4px;background:var(--c);color:#0b0d12;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;box-shadow:inset 0 -2px 0 #0003;z-index:1}
+.arph{position:absolute;top:22px;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff8;pointer-events:none;display:none;z-index:5}
 
 /* ---- Mixer channel strips with insert effects (plugins) ---- */
 .strip{align-self:start}
@@ -255,12 +261,10 @@ button,select,input,label{touch-action:manipulation}
 .strip.master h4::before{background:var(--sup)}
 .strip.master label{display:flex;flex-direction:column;gap:3px;grid-column:1/-1}
 
-/* ---- Playlist audio lanes (imported tracks with waveforms) ---- */
-.plgrid{grid-auto-rows:32px}
-.pllab.aud{font-size:14px}
-.aclip{position:relative;height:40px;align-self:center;border-radius:6px;border:1px solid var(--c);background:var(--c);overflow:hidden;cursor:grab;touch-action:none;box-shadow:inset 0 0 0 1px #0002}
-.aclip.dragging{cursor:grabbing;opacity:.85;z-index:3}
+/* ---- Playlist audio clips (imported tracks with waveforms) ---- */
+.aclip{position:relative;align-self:stretch;margin:2px;border-radius:4px;border:1px solid #0006;background:var(--c);overflow:hidden;cursor:grab;touch-action:none;z-index:2}
+.aclip.dragging{cursor:grabbing;opacity:.85;z-index:6}
 .aclip .awave{position:absolute;inset:0;width:100%;height:100%}
-.aclip .an{position:absolute;left:5px;top:3px;font-size:11px;font-weight:600;color:#0b0d12;text-shadow:0 1px 0 #fff6;pointer-events:none;white-space:nowrap;max-width:calc(100% - 26px);overflow:hidden;text-overflow:ellipsis}
-.aclip .aclx{position:absolute;right:2px;top:2px;width:18px;height:18px;border:0;border-radius:4px;background:#0009;color:#fff;font-size:11px;line-height:1;padding:0;cursor:pointer}
+.aclip .an{position:absolute;left:5px;top:2px;font-size:10px;font-weight:700;color:#0b0d12;text-shadow:0 1px 0 #fff6;pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis}
+.aclip .aclx{position:absolute;right:1px;top:1px;width:16px;height:16px;border:0;border-radius:3px;background:#0009;color:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer}
 .aclip .aclx:hover{background:#ff5a4e}

@@ -450,25 +450,32 @@ function drawArrWave(cv, buf) {
   for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = 0; i < step; i++) { const s = ch[x * step + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; } cx.fillRect(x, mid + mn * mid, 1, Math.max(1, (mx - mn) * mid)); }
 }
 
+const ARBW = 56;                                  // bar width in px (fixed, like a DAW timeline)
 function renderPlaylist() {
-  const L = S.song.len;
+  const L = S.song.len, lanes = 4 + S.arr.length;
   let h = `<div class="plhead"><button class="btn acc" id="psong">▶ Play song</button>
     <button class="btn" id="plimport">Import track</button><input id="plfile" type="file" accept="audio/*,video/*" multiple hidden>
     <label class="num">Length <select id="plen2"><option${L === 4 ? ' selected' : ''}>4</option><option${L === 8 ? ' selected' : ''}>8</option><option${L === 16 ? ' selected' : ''}>16</option><option${L === 32 ? ' selected' : ''}>32</option></select></label>
-    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Tap blocks for patterns A–D. Import tracks to drop audio on the lanes below.</span></div>`;
-  h += `<div class="plgrid" style="--n:${L}">`;
+    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Click the grid to place pattern clips. Import tracks to drop audio on the lanes.</span></div>`;
+  h += `<div class="arrange"><div class="argrid" style="--n:${L};--bw:${ARBW}px;grid-template-rows:22px repeat(${lanes},34px)">`;
+  h += `<div class="arcorner"></div>`;
+  for (let b = 0; b < L; b++) h += `<div class="artick${b % 4 === 0 ? ' b4' : ''}" style="grid-column:${b + 2};grid-row:1">${b + 1}</div>`;
   for (let p = 0; p < 4; p++) {
-    h += `<span class="pllab" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 1}">${'ABCD'[p]}</span>`;
-    for (let blk = 0; blk < L; blk++) h += `<button class="plcell${S.song.seq[blk] === p ? ' on' : ''}${blk % 4 === 0 ? ' b4' : ''}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 1}" data-pat="${p}" data-blk="${blk}"></button>`;
+    h += `<div class="arlab" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 2}">Pattern ${'ABCD'[p]}</div>`;
+    for (let blk = 0; blk < L; blk++) {
+      h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}" data-pat="${p}" data-blk="${blk}" style="grid-column:${blk + 2};grid-row:${p + 2}"></div>`;
+      if (S.song.seq[blk] === p) h += `<div class="arclip pat" data-pat="${p}" data-blk="${blk}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 2}">${'ABCD'[p]}</div>`;
+    }
   }
   S.arr.forEach((c, k) => {
     if (c.bar > L - 1) c.bar = L - 1;
-    const row = 5 + k;
-    h += `<span class="pllab aud" style="--c:${c.color};grid-row:${row}" title="${esc(c.name)}">♪</span>`;
+    const row = 6 + k;
+    h += `<div class="arlab aud" style="--c:${c.color};grid-row:${row}" title="${esc(c.name)}">${esc(c.name)}</div>`;
+    for (let blk = 0; blk < L; blk++) h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}" style="grid-column:${blk + 2};grid-row:${row}"></div>`;
     h += `<div class="aclip" data-arr="${c.id}" style="--c:${c.color};grid-column:${c.bar + 2} / span ${c.len};grid-row:${row}" title="${esc(c.name)} — drag to move">
-      <canvas class="awave" width="${Math.min(1600, c.len * 140)}" height="40"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
+      <canvas class="awave" width="${Math.min(1800, c.len * 140)}" height="34"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
   });
-  h += `</div>`;
+  h += `<div class="arph" id="arph"></div></div></div>`;
   $('#playlist').innerHTML = h;
   S.arr.forEach(c => { const cv = $(`.aclip[data-arr="${c.id}"] .awave`), b = BUFS['arr:' + c.id]; if (cv && b) drawArrWave(cv, b); });
   if (R.playing && S.song.on) $('#psong').classList.add('on');
@@ -478,9 +485,10 @@ $('#playlist').addEventListener('click', e => {
   if (e.target.id === 'plimport') return $('#plfile').click();
   if (e.target.id === 'plclear') { S.song.seq = S.song.seq.map(() => -1); renderPlaylist(); persist(); return; }
   const del = e.target.closest('[data-arrdel]'); if (del) return delArrClip(del.dataset.arrdel);
-  const cell = e.target.closest('.plcell'); if (!cell) return;
-  const p = +cell.dataset.pat, blk = +cell.dataset.blk;
-  S.song.seq[blk] = S.song.seq[blk] === p ? -1 : p; renderPlaylist(); persist();
+  const clip = e.target.closest('.arclip.pat');
+  if (clip) { S.song.seq[+clip.dataset.blk] = -1; renderPlaylist(); persist(); return; }
+  const cell = e.target.closest('.arcell'); if (!cell || cell.dataset.pat === undefined) return;
+  S.song.seq[+cell.dataset.blk] = +cell.dataset.pat; renderPlaylist(); persist();
 });
 $('#playlist').addEventListener('change', e => {
   if (e.target.id === 'plfile') { const files = [...e.target.files]; e.target.value = ''; if (files.length) importArrFiles(files); return; }
@@ -492,8 +500,7 @@ let plDrag = null;
 $('#playlist').addEventListener('pointerdown', e => {
   const clip = e.target.closest('.aclip'); if (!clip || e.target.closest('[data-arrdel]')) return;
   const c = S.arr.find(x => x.id === clip.dataset.arr); if (!c) return;
-  const cell = $('.plcell'); const cw = cell ? cell.getBoundingClientRect().width + 4 : 40;
-  plDrag = { c, clip, startX: e.clientX, startBar: c.bar, cw }; clip.setPointerCapture(e.pointerId); clip.classList.add('dragging');
+  plDrag = { c, clip, startX: e.clientX, startBar: c.bar, cw: ARBW }; clip.setPointerCapture(e.pointerId); clip.classList.add('dragging');
 });
 $('#playlist').addEventListener('pointermove', e => {
   if (!plDrag) return;
@@ -1138,7 +1145,8 @@ function frame() {
       if (S.view === 'pattern') { const r = RT[S.sel.t], c = curClip(); markStep(r.cur === S.sel.s && c && R.ui >= r.start ? (R.ui - r.start) % clipLen(c) : -1); }
       if (S.view === 'session') {
         const st = R.ui % 16; $$('#rack .fstep').forEach(b => b.classList.toggle('pl', +b.dataset.s === st));
-        if (S.song.on) { const blk = Math.floor(R.ui / 16) % S.song.len; $$('#playlist .plcell').forEach(c => c.classList.toggle('pl', +c.dataset.blk === blk)); }
+        const ph = $('#arph');
+        if (ph) { if (S.song.on) { const barF = (R.ui / 16) % S.song.len; ph.style.left = (92 + barF * ARBW) + 'px'; ph.style.display = 'block'; } else ph.style.display = 'none'; }
       }
     }
   }
