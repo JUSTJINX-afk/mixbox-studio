@@ -443,74 +443,83 @@ async function importArrFiles(files) {
 }
 async function delArrClip(id) { S.arr = S.arr.filter(c => c.id !== id); delete BUFS['arr:' + id]; try { await IDB.del(id, 'arr'); } catch { } renderPlaylist(); persist(); }
 function growSong(n) { const seq = S.song.seq.slice(0, n); while (seq.length < n) seq.push(-1); S.song.len = n; S.song.seq = seq; }
-function drawArrWave(cv, buf) {
-  const cx = cv.getContext('2d'), W = cv.width, H = cv.height; cx.clearRect(0, 0, W, H);
+function drawArrWave(cv, buf, dpr = 1) {
+  const cx = cv.getContext('2d'), W = cv.width / dpr, H = cv.height / dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
   const ch = buf.getChannelData(0), step = Math.max(1, Math.floor(ch.length / W)), mid = H / 2;
-  cx.fillStyle = 'rgba(0,0,0,0.25)';
-  for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = 0; i < step; i++) { const s = ch[x * step + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; } cx.fillRect(x, mid + mn * mid, 1, Math.max(1, (mx - mn) * mid)); }
+  cx.fillStyle = 'rgba(10,13,18,0.55)';
+  for (let x = 0; x < W; x++) { let mn = 1, mx = -1; for (let i = 0; i < step; i++) { const s = ch[Math.floor(x * step) + i]; if (s === undefined) break; if (s < mn) mn = s; if (s > mx) mx = s; } cx.fillRect(x, mid + mn * mid * 0.86, 1, Math.max(1, (mx - mn) * mid * 0.86)); }
 }
+function rr(cx, x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); cx.fill(); }
 // Draw the pattern's actual content (notes + drum hits) inside a playlist clip — FL-style
-function drawPatternMini(cv, p, lenBars) {
-  const cx = cv.getContext('2d'), W = cv.width, H = cv.height; cx.clearRect(0, 0, W, H);
-  const notes = []; let hasNote = false, hasDrum = false;
+function drawPatternMini(cv, p, lenBars, dpr) {
+  const cx = cv.getContext('2d'), W = cv.width / dpr, H = cv.height / dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  const drums = []; let notes = [], hasNote = false;
   S.tracks.forEach(tr => {
     const c = tr.clips[p]; if (!c) return;
     if (c.kind === 'notes') { hasNote = true; c.notes.forEach(n => notes.push(n)); }
-    else if (c.kind === 'drums') hasDrum = true;
+    else if (c.kind === 'drums') drums.push(c);
   });
   let lo = 127, hi = 0; notes.forEach(n => { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); });
-  if (!hasNote) { lo = 48; hi = 72; } if (hi - lo < 7) { lo -= 3; hi += 4; }
-  const barW = W / lenBars, nArea = hasDrum ? H * 0.68 : H - 2, pad = 1.5;
-  const nColor = 'rgba(8,10,14,0.82)', dColor = 'rgba(8,10,14,0.5)';
+  if (!hasNote) { lo = 48; hi = 72; } if (hi - lo < 11) { const mid = (lo + hi) / 2; lo = mid - 6; hi = mid + 6; }
+  const top = 11, bot = drums.length ? H - 7 : H - 3, barW = W / lenBars;
+  const nH = Math.max(1.6, (bot - top) / (hi - lo + 1));
   for (let bi = 0; bi < lenBars; bi++) {
     const x0 = bi * barW;
-    // melodic notes
-    cx.fillStyle = nColor;
+    // melodic notes — crisp rounded bars
+    cx.fillStyle = 'rgba(12,15,20,0.9)';
     notes.forEach(n => {
-      const s = n.s % 16, x = x0 + (s / 16) * barW, w = Math.max(2, (n.l / 16) * barW - 1);
-      const y = pad + (1 - (n.p - lo) / (hi - lo)) * (nArea - 4 - pad), hgt = Math.max(2, (nArea - pad) / Math.max(10, hi - lo) * 1.6);
-      cx.fillRect(x + 0.5, y, w, hgt);
+      const s = n.s % 16, x = x0 + (s / 16) * barW + 0.5, w = Math.max(2.5, (n.l / 16) * barW - 1.2);
+      const y = top + (1 - (n.p - lo) / (hi - lo)) * (bot - top - nH);
+      rr(cx, x, y, w, nH, Math.min(1.5, nH / 2));
     });
-    // drum hits as ticks along the bottom band
-    if (hasDrum) {
-      cx.fillStyle = dColor;
-      S.tracks.forEach(tr => {
-        const c = tr.clips[p]; if (!c || c.kind !== 'drums') return;
-        for (let s = 0; s < 16; s++) { if (c.steps.some(row => row[s])) { const x = x0 + (s / 16) * barW; cx.fillRect(x + 0.5, nArea + 1, Math.max(1.5, barW / 16 - 1), H - nArea - 2); } }
-      });
+    // drum hits as a tidy row of ticks along the bottom
+    if (drums.length) {
+      cx.fillStyle = 'rgba(12,15,20,0.62)'; const dw = barW / 16;
+      for (let s = 0; s < 16; s++) if (drums.some(c => c.steps.some(row => row[s]))) cx.fillRect(x0 + s * dw + dw * 0.18, bot + 1.5, Math.max(1.5, dw * 0.64), H - bot - 3);
     }
   }
 }
+function sizeAndDraw(el, kind) {
+  const cv = el.querySelector(kind === 'pat' ? '.pmini' : '.awave'); if (!cv) return;
+  const r = el.getBoundingClientRect(); if (r.width < 2) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  if (kind === 'pat') drawPatternMini(cv, +el.dataset.pat, 1, dpr);
+  else { const b = BUFS['arr:' + el.dataset.arr]; if (b) drawArrWave(cv, b, dpr); }
+}
 
-const ARBW = 56;                                  // bar width in px (fixed, like a DAW timeline)
+const ARBW = 66;                                  // bar width in px (fixed, like a DAW timeline)
+const ARLAB = 104, ARLH = 42, ARRH = 26;          // label-column width, lane height, ruler height
 function renderPlaylist() {
   const L = S.song.len, lanes = 4 + S.arr.length;
   let h = `<div class="plhead"><button class="btn acc" id="psong">▶ Play song</button>
     <button class="btn" id="plimport">Import track</button><input id="plfile" type="file" accept="audio/*,video/*" multiple hidden>
     <label class="num">Length <select id="plen2"><option${L === 4 ? ' selected' : ''}>4</option><option${L === 8 ? ' selected' : ''}>8</option><option${L === 16 ? ' selected' : ''}>16</option><option${L === 32 ? ' selected' : ''}>32</option></select></label>
     <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Click the grid to place pattern clips. Import tracks to drop audio on the lanes.</span></div>`;
-  h += `<div class="arrange"><div class="argrid" style="--n:${L};--bw:${ARBW}px;grid-template-rows:22px repeat(${lanes},34px)">`;
-  h += `<div class="arcorner"></div>`;
+  h += `<div class="arrange"><div class="argrid" style="--n:${L};--bw:${ARBW}px;--lab:${ARLAB}px;grid-template-columns:${ARLAB}px repeat(${L},${ARBW}px);grid-template-rows:${ARRH}px repeat(${lanes},${ARLH}px)">`;
+  h += `<div class="arcorner">SONG</div>`;
   for (let b = 0; b < L; b++) h += `<div class="artick${b % 4 === 0 ? ' b4' : ''}" style="grid-column:${b + 2};grid-row:1">${b + 1}</div>`;
   for (let p = 0; p < 4; p++) {
-    h += `<div class="arlab" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 2}">Pattern ${'ABCD'[p]}</div>`;
+    h += `<div class="arlab${p % 2 ? ' alt' : ''}" style="--c:${COLORS[p % COLORS.length]};grid-row:${p + 2}">Pattern ${'ABCD'[p]}</div>`;
     for (let blk = 0; blk < L; blk++) {
-      h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}" data-pat="${p}" data-blk="${blk}" style="grid-column:${blk + 2};grid-row:${p + 2}"></div>`;
-      if (S.song.seq[blk] === p) h += `<div class="arclip pat" data-pat="${p}" data-blk="${blk}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 2}"><canvas class="pmini" width="${ARBW - 6}" height="30"></canvas><span class="pn">${'ABCD'[p]}</span></div>`;
+      h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}${p % 2 ? ' alt' : ''}" data-pat="${p}" data-blk="${blk}" style="grid-column:${blk + 2};grid-row:${p + 2}"></div>`;
+      if (S.song.seq[blk] === p) h += `<div class="arclip pat" data-pat="${p}" data-blk="${blk}" style="--c:${COLORS[p % COLORS.length]};grid-column:${blk + 2};grid-row:${p + 2}"><canvas class="pmini"></canvas><span class="pn">${'ABCD'[p]}</span></div>`;
     }
   }
   S.arr.forEach((c, k) => {
     if (c.bar > L - 1) c.bar = L - 1;
     const row = 6 + k;
-    h += `<div class="arlab aud" style="--c:${c.color};grid-row:${row}" title="${esc(c.name)}">${esc(c.name)}</div>`;
-    for (let blk = 0; blk < L; blk++) h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}" style="grid-column:${blk + 2};grid-row:${row}"></div>`;
+    h += `<div class="arlab aud${k % 2 ? '' : ' alt'}" style="--c:${c.color};grid-row:${row}" title="${esc(c.name)}">${esc(c.name)}</div>`;
+    for (let blk = 0; blk < L; blk++) h += `<div class="arcell${blk % 4 === 0 ? ' b4' : ''}${k % 2 ? '' : ' alt'}" style="grid-column:${blk + 2};grid-row:${row}"></div>`;
     h += `<div class="aclip" data-arr="${c.id}" style="--c:${c.color};grid-column:${c.bar + 2} / span ${c.len};grid-row:${row}" title="${esc(c.name)} — drag to move">
-      <canvas class="awave" width="${Math.min(1800, c.len * 140)}" height="34"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
+      <canvas class="awave"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
   });
   h += `<div class="arph" id="arph"></div></div></div>`;
   $('#playlist').innerHTML = h;
-  $$('#playlist .arclip.pat').forEach(el => { const cv = el.querySelector('.pmini'); if (cv) drawPatternMini(cv, +el.dataset.pat, 1); });
-  S.arr.forEach(c => { const cv = $(`.aclip[data-arr="${c.id}"] .awave`), b = BUFS['arr:' + c.id]; if (cv && b) drawArrWave(cv, b); });
+  $$('#playlist .arclip.pat').forEach(el => sizeAndDraw(el, 'pat'));
+  $$('#playlist .aclip').forEach(el => sizeAndDraw(el, 'aud'));
   if (R.playing && S.song.on) $('#psong').classList.add('on');
 }
 $('#playlist').addEventListener('click', e => {
@@ -1179,7 +1188,7 @@ function frame() {
       if (S.view === 'session') {
         const st = R.ui % 16; $$('#rack .fstep').forEach(b => b.classList.toggle('pl', +b.dataset.s === st));
         const ph = $('#arph');
-        if (ph) { if (S.song.on) { const barF = (R.ui / 16) % S.song.len; ph.style.left = (92 + barF * ARBW) + 'px'; ph.style.display = 'block'; } else ph.style.display = 'none'; }
+        if (ph) { if (S.song.on) { const barF = (R.ui / 16) % S.song.len; ph.style.left = (ARLAB + barF * ARBW) + 'px'; ph.style.display = 'block'; } else ph.style.display = 'none'; }
       }
     }
   }
