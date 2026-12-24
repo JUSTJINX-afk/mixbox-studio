@@ -230,7 +230,22 @@ button,select,input,label{touch-action:manipulation}
 
 /* Playlist — arrangement timeline (professional DAW look) */
 .plhead{display:flex;align-items:center;gap:8px;padding:4px 6px 10px;flex-wrap:wrap}
-.arrange{overflow-x:auto;overflow-y:hidden;border:1px solid #0b1316;border-radius:10px;background:#16262b;box-shadow:inset 0 1px 0 #ffffff0a,0 2px 6px #0005}
+.plwrap{display:flex;gap:10px;align-items:stretch}
+.plside{flex:none;width:170px;background:linear-gradient(180deg,var(--p1),#191b22);border:1px solid var(--line);border-radius:10px;padding:9px;overflow:auto;box-shadow:inset 0 1px 0 #ffffff08}
+.plside .pshead{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);margin:4px 2px 6px;display:flex;align-items:center;justify-content:space-between}
+.plside .pshead:first-child{margin-top:0}
+.psadd{border:1px solid var(--line);background:var(--p2);color:var(--ink);border-radius:5px;width:22px;height:22px;padding:0;font-size:13px;line-height:1;display:grid;place-items:center}
+.psadd:hover{background:var(--p3)}
+.psitem{display:flex;align-items:center;gap:8px;padding:5px 8px;margin-bottom:6px;border-radius:8px;border:1px solid var(--line);background:linear-gradient(180deg,var(--p2),var(--p1));cursor:grab;touch-action:none;position:relative}
+.psitem:hover{border-color:#50566800;box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent),0 2px 6px #0004}
+.psitem:active{cursor:grabbing}
+.psitem .psmini{width:52px;height:26px;flex:none;border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff 20%),var(--c));box-shadow:inset 0 0 0 1px #0005}
+.psitem .psdot{width:14px;height:14px;flex:none;border-radius:4px;background:var(--c);box-shadow:0 0 0 1px #0005,0 0 7px -1px var(--c)}
+.psitem .psn{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psempty{color:var(--dim);font-size:12px;padding:3px 6px 6px}
+.pshint{color:var(--dim);font-size:11px;margin-top:8px;padding:0 4px;line-height:1.3}
+.dragghost{position:fixed;z-index:60;transform:translate(-50%,-150%);background:var(--c);color:#0b0d12;font-weight:800;font-size:12px;padding:5px 10px;border-radius:7px;pointer-events:none;box-shadow:0 6px 18px #0008,inset 0 1px 0 #ffffff66;white-space:nowrap}
+.arrange{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;border:1px solid #0b1316;border-radius:10px;background:#16262b;box-shadow:inset 0 1px 0 #ffffff0a,0 2px 6px #0005}
 .argrid{position:relative;display:grid;width:max-content;min-width:100%}
 .arcorner{position:sticky;left:0;z-index:4;grid-column:1;grid-row:1;background:linear-gradient(180deg,#243c42,#1a2e33);border-right:1px solid #0b1316;border-bottom:1px solid #0b1316;display:flex;align-items:center;padding:0 11px;font-size:10px;font-weight:800;letter-spacing:.14em;color:#7fd4c8}
 .artick{grid-row:1;background:linear-gradient(180deg,#243c42,#1a2e33);font-size:11px;color:#a6cbc4;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #0b1316;border-left:1px solid #0e1c20;font-variant-numeric:tabular-nums}
@@ -277,3 +292,12 @@ button,select,input,label{touch-action:manipulation}
 .aclip .aclx{position:absolute;right:2px;top:2px;width:16px;height:16px;border:0;border-radius:4px;background:#0007;color:#fff;font-size:10px;line-height:1;padding:0;cursor:pointer;opacity:0;transition:opacity .12s}
 .aclip:hover .aclx{opacity:1}
 .aclip .aclx:hover{background:#ff5a4e}
+
+/* Picker sidebar on phones: a horizontal strip above the timeline */
+@media (max-width:760px){
+  .plwrap{flex-direction:column;gap:8px}
+  .plside{width:auto;display:flex;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;padding:8px}
+  .plside .pshead{margin:0 2px;flex:none;flex-direction:column;gap:2px;align-items:flex-start}
+  .psitem{margin-bottom:0;flex:none}
+  .pshint{display:none}
+}

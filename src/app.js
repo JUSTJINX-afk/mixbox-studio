@@ -497,7 +497,14 @@ function renderPlaylist() {
   let h = `<div class="plhead"><button class="btn acc" id="psong">▶ Play song</button>
     <button class="btn" id="plimport">Import track</button><input id="plfile" type="file" accept="audio/*,video/*" multiple hidden>
     <label class="num">Length <select id="plen2"><option${L === 4 ? ' selected' : ''}>4</option><option${L === 8 ? ' selected' : ''}>8</option><option${L === 16 ? ' selected' : ''}>16</option><option${L === 32 ? ' selected' : ''}>32</option></select></label>
-    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Click the grid to place pattern clips. Import tracks to drop audio on the lanes.</span></div>`;
+    <button class="btn" id="plclear">Clear</button><span class="grow"></span><span class="hint">Drag patterns & audio from the panel onto the timeline, or click the grid.</span></div>`;
+  // Picker sidebar: drag patterns & audio onto the timeline
+  h += `<div class="plwrap"><aside class="plside">`;
+  h += `<div class="pshead">Patterns</div>`;
+  for (let p = 0; p < 4; p++) h += `<div class="psitem pat" data-pat="${p}" style="--c:${COLORS[p % COLORS.length]}" title="Drag onto the timeline"><canvas class="psmini"></canvas><span class="psn">Pattern ${'ABCD'[p]}</span></div>`;
+  h += `<div class="pshead">Audio <button class="psadd" id="psimport" title="Import audio">＋</button></div>`;
+  h += S.arr.length ? S.arr.map(c => `<div class="psitem aud" data-arr="${c.id}" style="--c:${c.color}" title="Drag onto the timeline"><span class="psdot"></span><span class="psn">${esc(c.name)}</span></div>`).join('') : `<div class="psempty">No audio yet — tap ＋</div>`;
+  h += `<div class="pshint">Drag items onto the timeline →</div></aside>`;
   h += `<div class="arrange"><div class="argrid" style="--n:${L};--bw:${ARBW}px;--lab:${ARLAB}px;grid-template-columns:${ARLAB}px repeat(${L},${ARBW}px);grid-template-rows:${ARRH}px repeat(${lanes},${ARLH}px)">`;
   h += `<div class="arcorner">SONG</div>`;
   for (let b = 0; b < L; b++) h += `<div class="artick${b % 4 === 0 ? ' b4' : ''}" style="grid-column:${b + 2};grid-row:1">${b + 1}</div>`;
@@ -516,15 +523,16 @@ function renderPlaylist() {
     h += `<div class="aclip" data-arr="${c.id}" style="--c:${c.color};grid-column:${c.bar + 2} / span ${c.len};grid-row:${row}" title="${esc(c.name)} — drag to move">
       <canvas class="awave"></canvas><span class="an">${esc(c.name)}</span><button class="aclx" data-arrdel="${c.id}" title="Remove">✕</button></div>`;
   });
-  h += `<div class="arph" id="arph"></div></div></div>`;
+  h += `<div class="arph" id="arph"></div></div></div></div>`;
   $('#playlist').innerHTML = h;
   $$('#playlist .arclip.pat').forEach(el => sizeAndDraw(el, 'pat'));
   $$('#playlist .aclip').forEach(el => sizeAndDraw(el, 'aud'));
+  $$('#playlist .psitem.pat').forEach(el => { const cv = el.querySelector('.psmini'), r = cv.getBoundingClientRect(); if (r.width < 2) return; const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); drawPatternMini(cv, +el.dataset.pat, 1, dpr); });
   if (R.playing && S.song.on) $('#psong').classList.add('on');
 }
 $('#playlist').addEventListener('click', e => {
   if (e.target.id === 'psong') return R.playing && S.song.on ? stop() : playSong();
-  if (e.target.id === 'plimport') return $('#plfile').click();
+  if (e.target.id === 'plimport' || e.target.id === 'psimport') return $('#plfile').click();
   if (e.target.id === 'plclear') { S.song.seq = S.song.seq.map(() => -1); renderPlaylist(); persist(); return; }
   const del = e.target.closest('[data-arrdel]'); if (del) return delArrClip(del.dataset.arrdel);
   const clip = e.target.closest('.arclip.pat');
@@ -551,6 +559,33 @@ $('#playlist').addEventListener('pointermove', e => {
   if (nb !== plDrag.c.bar) { plDrag.c.bar = nb; plDrag.clip.style.gridColumn = `${nb + 2} / span ${plDrag.c.len}`; }
 });
 $('#playlist').addEventListener('pointerup', () => { if (plDrag) { plDrag.clip.classList.remove('dragging'); plDrag = null; persist(); } });
+
+// Drag patterns / audio from the picker sidebar onto the timeline (mouse + touch)
+let side = null;
+$('#playlist').addEventListener('pointerdown', e => {
+  const it = e.target.closest('.psitem'); if (!it) return;
+  side = { kind: it.dataset.pat !== undefined ? 'pat' : 'aud', pat: +it.dataset.pat, id: it.dataset.arr, sx: e.clientX, sy: e.clientY, moved: false, ghost: null };
+  it.setPointerCapture(e.pointerId);
+});
+$('#playlist').addEventListener('pointermove', e => {
+  if (!side) return;
+  if (!side.moved) { if (Math.hypot(e.clientX - side.sx, e.clientY - side.sy) < 6) return; side.moved = true;
+    const c = side.kind === 'pat' ? COLORS[side.pat % COLORS.length] : ((S.arr.find(x => x.id === side.id) || {}).color || '#888');
+    side.ghost = document.createElement('div'); side.ghost.className = 'dragghost'; side.ghost.style.setProperty('--c', c);
+    side.ghost.textContent = side.kind === 'pat' ? ('Pattern ' + 'ABCD'[side.pat]) : ((S.arr.find(x => x.id === side.id) || {}).name || 'Audio');
+    document.body.appendChild(side.ghost); }
+  side.ghost.style.left = e.clientX + 'px'; side.ghost.style.top = e.clientY + 'px';
+});
+$('#playlist').addEventListener('pointerup', e => {
+  if (!side) return; const s = side; side = null; if (s.ghost) s.ghost.remove();
+  if (!s.moved) return;
+  const grid = $('.argrid'); if (!grid) return; const r = grid.getBoundingClientRect();
+  const bar = Math.floor((e.clientX - r.left - ARLAB) / ARBW);
+  if (bar < 0 || bar >= S.song.len || e.clientY < r.top + ARRH || e.clientY > r.bottom) return;
+  if (s.kind === 'pat') { S.song.seq[bar] = s.pat; toast('Pattern ' + 'ABCD'[s.pat] + ' placed at bar ' + (bar + 1)); }
+  else { const c = S.arr.find(x => x.id === s.id); if (!c) return; c.bar = clamp(bar, 0, Math.max(0, S.song.len - 1)); toast('Clip placed at bar ' + (bar + 1)); }
+  renderPlaylist(); persist();
+});
 
 /* ---------------- pattern editor (step sequencer + piano roll) ---------------- */
 function curClip() { return S.tracks[S.sel.t].clips[S.sel.s]; }
